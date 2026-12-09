@@ -1,0 +1,15 @@
+# Ishga tushirish:  docker compose up -d --build
+# Loglar:           docker compose logs -f
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 8787
+      HOST: 0.0.0.0
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:8787:8787"   # faqat nginx/caddy orqali; to'g'ridan-to'g'ri ochish uchun "8787:8787"
+    volumes:
+      - ./data:/data            # buyurtmalar, mijozlar, mahsulotlar shu yerda saqlanadi

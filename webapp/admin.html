@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Admin panel</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f3f1f2);
+    --chartA: #7a1f45; --chartN: #e0a24a;
+    --text: var(--tg-theme-text-color, #1d1a1c);
+    --hint: var(--tg-theme-hint-color, #8a8387);
+    --accent: #7a1f45;
+    --accent-text: #fff;
+    --line: rgba(127,127,127,.18);
+    --ok: #1f8a4c; --warn: #c27c0e; --bad: #c0392b; --info: #2a6fb0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text); font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; width: 100%; }
+  header { background: var(--accent); color: var(--accent-text); padding: 16px 16px 14px; }
+  header .t { font-size: 20px; font-weight: 700; }
+  header .s { font-size: 12px; opacity: .8; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 12px 90px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); display: flex; z-index: 5; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; padding: 8px 2px 9px; font-size: 11px; color: var(--hint); display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+  nav button .i { font-size: 20px; line-height: 1; }
+  nav button.on { color: var(--accent); font-weight: 600; }
+  .badge { position: absolute; top: 4px; left: 50%; margin-left: 8px; background: var(--bad); color: #fff; border-radius: 99px; font-size: 10px; padding: 1px 5px; font-weight: 700; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
+  .stat .n { font-size: 22px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: var(--hint); }
+  .stat.wide { grid-column: span 2; }
+  .stat.alert .n { color: var(--bad); }
+  h3 { margin: 18px 4px 8px; font-size: 14px; color: var(--hint); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+
+  .card { background: var(--bg); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card .muted { color: var(--hint); font-size: 13px; }
+  .pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+  .p-yangi { background: #e7f0fb; color: var(--info); }
+  .p-tasdiqlandi, .p-faol { background: #e6f5ec; color: var(--ok); }
+  .p-yuborildi { background: #efe7f5; color: #6a3d9a; }
+  .p-bekor, .p-rad, .p-bloklangan, .p-toxtatilgan { background: #fbe9e7; color: var(--bad); }
+  .p-kutilmoqda, .p-tugadi { background: #fdf3e1; color: var(--warn); }
+  .items { margin: 8px 0; font-size: 14px; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .btn { padding: 8px 12px; border-radius: 10px; background: var(--bg2); font-size: 13px; font-weight: 600; }
+  .btn.pri { background: var(--accent); color: var(--accent-text); }
+  .btn.ok { background: var(--ok); color: #fff; }
+  .btn.bad { background: #fbe9e7; color: var(--bad); }
+  .filters { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip { white-space: nowrap; padding: 6px 12px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; }
+  .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+  .prod { display: flex; gap: 12px; }
+  .prod .ph { width: 64px; height: 80px; border-radius: 10px; background: var(--bg2) center/cover; flex: none; display: grid; place-items: center; color: var(--hint); }
+  .prod .info { flex: 1; min-width: 0; }
+  .prod .name { font-weight: 600; }
+  .add { width: 100%; padding: 13px; border-radius: 12px; background: var(--accent); color: var(--accent-text); font-weight: 700; margin-bottom: 12px; }
+  .empty { text-align: center; color: var(--hint); padding: 40px 10px; }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 94vh; overflow-y: auto; background: var(--bg); border-radius: 18px 18px 0 0; z-index: 11; transform: translateY(100%); transition: transform .25s; }
+  .sheet.open { transform: none; } .sheet-bg.open { display: block; }
+  .sheet .inner { max-width: 760px; margin: 0 auto; padding: 16px 16px 24px; }
+  label.f { display: block; font-size: 13px; color: var(--hint); margin: 12px 0 5px; }
+  .pick { width: 120px; height: 150px; border-radius: 12px; border: 2px dashed var(--line); background: var(--bg2) center/cover; display: grid; place-items: center; color: var(--hint); font-size: 13px; text-align: center; }
+  .toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: #1d1a1c; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; display: none; max-width: 90vw; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+  th { color: var(--hint); font-weight: 600; font-size: 12px; }
+  td.r, th.r { text-align: right; }
+  a { color: var(--info); }
+  .chart { display: flex; gap: 4px; height: 120px; margin-top: 10px; align-items: stretch; }
+  .chart .col { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .chart .bars { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  .chart .bars i { width: 45%; max-width: 10px; border-radius: 3px 3px 0 0; min-height: 1px; }
+  .chart i.a, .lg.a { background: var(--chartA); } .chart i.n, .lg.n { background: var(--chartN); }
+  .chart span { font-size: 10px; color: var(--hint); margin-top: 3px; }
+  .lg { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header><div class="t" id="title">Admin panel</div><div class="s">Faqat siz ko'rasiz</div></header>
+<main id="main"><div class="empty">Yuklanmoqda…</div></main>
+<nav id="nav">
+  <button data-t="home" class="on"><span class="i">🏠</span>Bosh</button>
+  <button data-t="orders"><span class="i">📦</span>Buyurtmalar<span class="badge" id="bOrders" hidden></span></button>
+  <button data-t="products"><span class="i">👗</span>Mahsulotlar<span class="badge" id="bProducts" hidden></span></button>
+  <button data-t="sellers"><span class="i">🏪</span>Sotuvchilar<span class="badge" id="bSellers" hidden></span></button>
+  <button data-t="more"><span class="i">☰</span>Boshqaruv</button>
+</nav>
+<div class="sheet-bg" id="bg"></div>
+<div class="sheet" id="sheet"><div class="inner" id="sheetInner"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+const $ = (id) => document.getElementById(id);
+const money = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const when = (iso) => { const d = new Date(iso); return d.toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }); };
+const ST = { yangi: 'Yangi', tasdiqlandi: 'Tasdiqlandi', yuborildi: 'Yuborildi', bekor: 'Bekor', faol: 'Faol', kutilmoqda: 'Tekshiruvda', tugadi: 'Tugagan', rad: 'Rad etilgan', bloklangan: 'Bloklangan', toxtatilgan: "To'xtatilgan" };
+const pill = (s) => `<span class="pill p-${esc(s)}">${esc(ST[s] || s)}</span>`;
+let tab = 'home', CATS = [], orderFilter = 'yangi', prodFilter = 'all';
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2200); }
+async function call(path, body) {
+  const r = await fetch('api/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-init-data': tg?.initData || '' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ ok: false, error: 'Server javob bermadi' }));
+  if (!j.ok) throw new Error(j.error || 'Xato');
+  return j;
+}
+function sheet(html) { $('sheetInner').innerHTML = html; $('sheet').classList.add('open'); $('bg').classList.add('open'); tg?.BackButton.show(); }
+function closeSheet() { $('sheet').classList.remove('open'); $('bg').classList.remove('open'); tg?.BackButton.hide(); }
+$('bg').onclick = closeSheet; tg?.BackButton.onClick(closeSheet);
+
+$('nav').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b)); show(); };
+
+function badge(id, n) { const el = $(id); el.hidden = !n; el.textContent = n; }
+async function refreshStats() {
+  const s = await call('stats'); CATS = s.cats;
+  $('title').textContent = s.shop + ' · Admin';
+  badge('bOrders', s.newOrders); badge('bProducts', s.pendingProducts); badge('bSellers', s.pendingSellers);
+  return s;
+}
+
+async function show() {
+  const main = $('main');
+  try {
+    if (tab === 'home') return await home(main);
+    if (tab === 'orders') return await ordersView(main);
+    if (tab === 'products') return await productsView(main);
+    if (tab === 'sellers') return await sellersView(main);
+    if (tab === 'more') return await moreView(main);
+    if (tab === 'report') return await reportView(main);
+    if (tab === 'users') return await usersView(main);
+    if (tab === 'broadcast') return await broadcastView(main);
+    if (tab === 'settings') return await settingsView(main);
+    if (tab === 'cats') return await catsView(main);
+    if (tab === 'faq') return await faqView(main);
+    if (tab === 'bonuses') return await bonusesView(main);
+    if (tab === 'promos') { main.innerHTML = back + '<div class="card" id="promoCard"></div>'; return await promoCard($('promoCard')); }
+  } catch (e) { main.innerHTML = `<div class="empty">⚠️ ${esc(e.message)}</div>`; }
+}
+
+async function home(main) {
+  const s = await refreshStats();
+  main.innerHTML = `
+    <div class="stats">
+      <div class="stat"><div class="n">${s.todayCount}</div><div class="l">Bugungi buyurtmalar</div></div>
+      <div class="stat"><div class="n">${money(s.todaySum)}</div><div class="l">Bugungi summa</div></div>
+      <div class="stat ${s.newOrders ? 'alert' : ''}"><div class="n">${s.newOrders}</div><div class="l">Javob kutayotgan buyurtma</div></div>
+      <div class="stat"><div class="n">${s.products}</div><div class="l">Mahsulotlar</div></div>
+      <div class="stat ${s.pendingProducts ? 'alert' : ''}"><div class="n">${s.pendingProducts}</div><div class="l">Tekshiruvdagi mahsulot</div></div>
+      <div class="stat ${s.pendingSellers ? 'alert' : ''}"><div class="n">${s.pendingSellers}</div><div class="l">Sotuvchi arizalari</div></div>
+      <div class="stat wide"><div class="n">${money(s.totalSum)}</div><div class="l">Jami yuborilgan buyurtmalar summasi</div></div>
+    </div>
+    ${usersBlock(s.users)}
+    <h3>Tezkor</h3>
+    <button class="add" onclick="tab='products';document.querySelector('[data-t=products]').click();setTimeout(()=>productForm(),50)">+ Mahsulot qo'shish</button>
+    ${s.complaints ? `<div class="card">⚠️ Shikoyatlar: <b>${s.complaints}</b> — «Boshqaruv → Hisobot» bo'limida</div>` : ''}`;
+}
+
+// foydalanuvchilar statistikasi: raqamlar + 14 kunlik ustunli grafik
+function usersBlock(u) {
+  if (!u) return '';
+  const max = Math.max(1, ...u.series.map((x) => Math.max(x.active, x.new)));
+  const LN = { uz: "O'zbek", ru: 'Rus', en: 'Ingliz', '?': "Noma'lum" };
+  const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const pct = (n) => u.total ? Math.round(n / u.total * 100) : 0;
+  return `<h3>👥 Foydalanuvchilar</h3>
+    <div class="stats">
+      <div class="stat"><div class="n">${u.total}</div><div class="l">Jami foydalanuvchi</div></div>
+      <div class="stat"><div class="n">+${u.newToday}</div><div class="l">Bugun yangi</div></div>
+      <div class="stat"><div class="n">${u.activeToday}</div><div class="l">Bugun kirgan</div></div>
+      <div class="stat"><div class="n">${u.activeWeek}</div><div class="l">7 kunda kirgan</div></div>
+      <div class="stat"><div class="n">+${u.newWeek}</div><div class="l">7 kunda yangi</div></div>
+      <div class="stat"><div class="n">${u.buyers}</div><div class="l">Xarid qilganlar (${pct(u.buyers)}%)</div></div>
+    </div>
+    <div class="card">
+      <b>Oxirgi 14 kun</b> <span class="muted">· <i class="lg a"></i> kirganlar · <i class="lg n"></i> yangilar</span>
+      <div class="chart">${u.series.map((x) => `<div class="col" title="${x.d}: ${x.active} kirgan, ${x.new} yangi">
+        <div class="bars"><i class="a" style="height:${x.active / max * 100}%"></i><i class="n" style="height:${x.new / max * 100}%"></i></div>
+        <span>${x.d.slice(8)}</span></div>`).join('')}</div>
+    </div>
+    <div class="card">
+      <div><b>Til:</b> ${top(u.lang, 4).map(([k, v]) => `${LN[k] || k} ${v}`).join(' · ') || '—'}</div>
+      <div style="margin-top:6px"><b>Buyurtma kelgan viloyatlar:</b> ${top(u.regions, 5).map(([k, v]) => `${esc(k)} ${v}`).join(' · ') || '—'}</div>
+      <div class="muted" style="margin-top:6px">Mini App ochganlar: ${u.app} · bloklangan: ${u.blocked}</div>
+      <button class="btn" style="margin-top:10px" onclick="tab='users';show()">👥 Hammasini ko'rish</button>
+    </div>`;
+}
+
+async function ordersView(main) {
+  const [{ items }] = await Promise.all([call('orders'), refreshStats()]);
+  const fs = [['yangi', 'Yangi'], ['tasdiqlandi', 'Tasdiqlangan'], ['yuborildi', 'Yuborilgan'], ['bekor', 'Bekor'], ['all', 'Hammasi']];
+  const list = items.filter((o) => orderFilter === 'all' || o.status === orderFilter);
+  main.innerHTML = `<div class="filters">${fs.map(([k, l]) => `<button class="chip ${orderFilter === k ? 'on' : ''}" data-f="${k}">${l} (${k === 'all' ? items.length : items.filter((o) => o.status === k).length})</button>`).join('')}</div>` +
+    (list.length ? list.map((o) => `
+      <div class="card">
+        <div class="top"><b>#${o.id} · ${money(o.total)}</b>${pill(o.status)}</div>
+        <div class="muted">${when(o.at)} · ${esc(o.shop)}</div>
+        <div class="items">${o.items.map((i) => `• ${esc(i.name)}${i.size ? ` (${esc(i.size)})` : ''} × ${i.qty}`).join('<br>')}</div>
+        <div>👤 ${esc(o.name)}${o.username ? ` · <a href="https://t.me/${esc(o.username)}">@${esc(o.username)}</a>` : ''}</div>
+        <div>📞 <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>
+        <div>📍 ${esc(o.address)}</div>
+        ${o.prepay && o.status !== 'bekor' ? `<div>💳 Oldindan to'lov ${money(o.prepay)}: <b>${{ kutilmoqda: 'kutilmoqda', chek: '🧾 chek keldi — tekshiring', tolandi: '✅ to‘langan', rad: '❌ topilmadi' }[o.pay] || ''}</b></div>${['chek', 'kutilmoqda', 'rad'].includes(o.pay) ? `<div class="acts"><button class="btn ok" data-pay="${o.id}" data-y="1">✅ Pul tushdi</button>${o.pay === 'chek' ? `<button class="btn bad" data-pay="${o.id}" data-y="0">❌ Tushmadi</button>` : ''}</div>` : ''}` : ''}
+        <div class="acts">
+          ${o.status === 'yangi' ? `<button class="btn ok" data-o="${o.id}" data-s="tasdiqlandi">✔ Tasdiqlash</button>` : ''}
+          ${['yangi', 'tasdiqlandi'].includes(o.status) ? `<button class="btn pri" data-o="${o.id}" data-s="yuborildi">🚚 Yuborildi</button><button class="btn bad" data-o="${o.id}" data-s="bekor">✖ Bekor</button>` : ''}
+        </div>
+      </div>`).join('') : `<div class="empty">Bu bo'limda buyurtma yo'q</div>`);
+  main.querySelector('.filters').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { orderFilter = b.dataset.f; ordersView(main); } };
+  main.querySelectorAll('[data-pay]').forEach((b) => b.onclick = async () => {
+    if (b.dataset.y === '1' && !confirm(`#${b.dataset.pay}: kartangizga pul tushganini tekshirdingizmi?`)) return;
+    b.disabled = true;
+    try { await call(`orders/${b.dataset.pay}/pay`, { yes: b.dataset.y === '1' }); toast('Saqlandi, mijozga xabar ketdi'); ordersView(main); }
+    catch (e) { toast(e.message); b.disabled = false; }
+  });
+  main.querySelectorAll('[data-o]').forEach((b) => b.onclick = async () => {
+    if (b.dataset.s === 'bekor' && !confirm(`#${b.dataset.o} buyurtmani bekor qilasizmi? Mijozga xabar boradi.`)) return;
+    b.disabled = true;
+    try { await call(`orders/${b.dataset.o}/status`, { status: b.dataset.s }); toast('Saqlandi, mijozga xabar ketdi'); ordersView(main); }
+    catch (e) { toast(e.message); b.disabled = false; }
+  });
+}
+
+let PRODUCTS = [];
+async function productsView(main) {
+  const [{ items }] = await Promise.all([call('products'), refreshStats()]);
+  PRODUCTS = items;
+  const fs = [['all', 'Hammasi'], ['faol', 'Sotuvda'], ['kutilmoqda', 'Tekshiruvda'], ['tugadi', 'Tugagan']];
+  const list = items.filter((p) => prodFilter === 'all' || p.status === prodFilter);
+  main.innerHTML = `<button class="add" id="addP">+ Mahsulot qo'shish</button>
+    <div class="filters">${fs.map(([k, l]) => `<button class="chip ${prodFilter === k ? 'on' : ''}" data-f="${k}">${l} (${k === 'all' ? items.length : items.filter((p) => p.status === k).length})</button>`).join('')}</div>` +
+    (list.length ? list.map((p) => `
+      <div class="card">
+        <div class="prod">
+          <div class="ph" ${p.img ? `style="background-image:url('${p.img}')"` : ''}>${p.img ? '' : '📷'}</div>
+          <div class="info">
+            <div class="top"><span class="name">${esc(p.name)}</span>${pill(p.status)}</div>
+            <div><b>${money(p.price)}</b>${p.oldPrice ? ` <s class="muted">${money(p.oldPrice)}</s>` : ''}${p.dealPrice ? ` · <span style="color:var(--bad)">⏰ aksiya ${money(p.dealPrice)}</span>` : ''}${p.stock !== null ? ` · <span class="muted">${p.stock} ta qoldi</span>` : ''}${p.imgs.length > 1 ? ` · <span class="muted">🖼 ${p.imgs.length}</span>` : ''}</div>
+            <div class="muted">${p.sizes.length ? esc(p.sizes.join(', ')) + ' · ' : ''}${esc(CATS[p.cat] || '')}</div>
+            <div class="muted">🏪 ${esc(p.shop)} · #${p.id}</div>
+          </div>
+        </div>
+        <div class="acts">
+          ${p.status === 'kutilmoqda' ? `<button class="btn ok" data-a="approve" data-id="${p.id}">✅ Chiqarish</button><button class="btn bad" data-a="reject" data-id="${p.id}">✖ Rad etish</button>` : ''}
+          <button class="btn" data-a="edit" data-id="${p.id}">✏️ Tahrirlash</button>
+          ${p.status === 'faol' ? `<button class="btn" data-a="out" data-id="${p.id}">Tugadi</button>` : ''}
+          ${p.status === 'tugadi' ? `<button class="btn" data-a="in" data-id="${p.id}">Sotuvga qaytarish</button>` : ''}
+          <button class="btn bad" data-a="del" data-id="${p.id}">🗑</button>
+        </div>
+      </div>`).join('') : `<div class="empty">Mahsulot yo'q</div>`);
+  $('addP').onclick = () => productForm();
+  main.querySelector('.filters').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { prodFilter = b.dataset.f; productsView(main); } };
+  main.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
+    const id = Number(b.dataset.id), p = PRODUCTS.find((x) => x.id === id), a = b.dataset.a;
+    if (a === 'edit') return productForm(p);
+    if (a === 'del' && !confirm(`«${p.name}» o'chirilsinmi? Qaytarib bo'lmaydi.`)) return;
+    if (a === 'reject' && !confirm(`«${p.name}» rad etilsinmi? Mahsulot o'chiriladi, sotuvchiga xabar boradi.`)) return;
+    b.disabled = true;
+    try {
+      if (a === 'del') await call(`products/${id}/delete`, {});
+      if (a === 'approve' || a === 'reject') await call(`products/${id}/approve`, { yes: a === 'approve' });
+      if (a === 'out' || a === 'in') await call(`products/${id}/stock`, { available: a === 'in' });
+      toast('Saqlandi'); productsView(main);
+    } catch (e) { toast(e.message); b.disabled = false; }
+  });
+}
+
+// rasmni telefonda kichraytirib, JPEG ga aylantiradi (tez yuklanadi)
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => bad(new Error('Rasmni ochib bo‘lmadi'));
+    img.src = url;
+  });
+}
+
+function productForm(p) {
+  // rasmlar: eski rasm — «keep:N», yangisi — dataURL; birinchisi asosiy rasm (5 tagacha)
+  let pics = p ? p.imgs.map((u, i) => ({ keep: i, url: u })) : [];
+  sheet(`
+    <h2 style="margin:0 0 6px">${p ? 'Tahrirlash' : 'Yangi mahsulot'}</h2>
+    <label class="f">Rasmlar (5 tagacha, birinchisi asosiy)</label>
+    <div id="pics" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px"></div>
+    <label class="f">Nomi</label><input id="pName" value="${esc(p?.name)}" placeholder="Qora palto">
+    <div style="display:flex;gap:8px">
+      <div style="flex:1"><label class="f">Narxi (so'm)</label><input id="pPrice" inputmode="numeric" value="${p ? p.price : ''}" placeholder="450000"></div>
+      <div style="flex:1"><label class="f">Eski narx (chegirma uchun)</label><input id="pOld" inputmode="numeric" value="${p?.oldPrice || ''}" placeholder="bo'sh — chegirma yo'q"></div>
+    </div>
+    <div class="card" style="margin:12px 0 0;padding:10px 12px;background:var(--bg2)"><b>⏰ Taymerli aksiya</b> <span class="muted">(ixtiyoriy — do'konda «Kun mahsuloti» bo'lib chiqadi)</span>
+      <div style="display:flex;gap:8px">
+        <div style="flex:1"><label class="f">Aksiya narxi</label><input id="pDeal" inputmode="numeric" value="${p?.dealPrice || ''}" placeholder="bo'sh — aksiya yo'q"></div>
+        <div style="flex:1"><label class="f">Necha soat?</label><input id="pDealH" inputmode="decimal" value="" placeholder="${p?.dealUntil ? 'davom etyapti' : 'masalan 24'}"></div>
+      </div>${p?.dealUntil ? `<div class="muted" style="margin-top:6px">Hozir aksiyada: ${new Date(p.dealUntil).toLocaleString('ru-RU')} gacha. To'xtatish uchun narxini o'chiring.</div>` : ''}</div>
+    <label class="f">Nechta bor (qoldiq). Bo'sh qolsa — cheklanmagan</label><input id="pStock" inputmode="numeric" value="${p && p.stock !== null && p.stock !== undefined ? p.stock : ''}" placeholder="masalan 10">
+    <label class="f">O'lchamlar (vergul bilan)</label><input id="pSizes" value="${esc(p?.sizes.join(', '))}" placeholder="S, M, L, XL">
+    <label class="f">Bo'lim</label><select id="pCat">${CATS.map((c, i) => `<option value="${i}" ${(p ? p.cat : CATS.length - 1) === i ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <label class="f">Izoh</label><textarea id="pDesc" rows="2" placeholder="Issiq, qishki">${esc(p?.desc)}</textarea>
+    <div class="acts" style="margin-top:16px"><button class="btn pri" id="save" style="flex:1;padding:13px">Saqlash</button><button class="btn" onclick="closeSheet()" style="padding:13px">Bekor</button></div>`);
+  const drawPics = () => {
+    $('pics').innerHTML = pics.map((x, i) => `<div style="position:relative;flex:none"><div class="pick" style="width:84px;height:105px;border-style:solid;background-image:url('${x.url}')"></div>${i === 0 ? '<span style="position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:1px 5px;border-radius:5px">asosiy</span>' : `<button data-main="${i}" style="position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:1px 5px;border-radius:5px">asosiy qilish</button>`}<button data-rm="${i}" style="position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff">×</button></div>`).join('') +
+      (pics.length < 5 ? `<label class="pick" style="width:84px;height:105px;flex:none"><span>📷<br>${pics.length ? "Yana qo'shish" : 'Rasm tanlash'}</span><input type="file" accept="image/*" id="file" multiple hidden></label>` : '');
+    $('pics').querySelectorAll('[data-rm]').forEach((b) => b.onclick = () => { pics.splice(Number(b.dataset.rm), 1); drawPics(); });
+    $('pics').querySelectorAll('[data-main]').forEach((b) => b.onclick = () => { const [x] = pics.splice(Number(b.dataset.main), 1); pics.unshift(x); drawPics(); });
+    const f = $('file');
+    if (f) f.onchange = async (e) => {
+      for (const file of [...e.target.files].slice(0, 5 - pics.length)) {
+        try { const d = await shrink(file); pics.push({ data: d, url: d }); } catch (er) { toast(er.message); }
+      }
+      drawPics();
+    };
+  };
+  drawPics();
+  $('save').onclick = async () => {
+    if (!pics.length) return toast('Rasm tanlang');
+    const body = { name: $('pName').value, price: $('pPrice').value, oldPrice: $('pOld').value, dealPrice: $('pDeal').value.trim(), dealHours: $('pDealH').value.trim(), stock: $('pStock').value.trim(), sizes: $('pSizes').value, cat: Number($('pCat').value), desc: $('pDesc').value };
+    const changed = !p || pics.length !== p.imgs.length || pics.some((x, i) => x.keep !== i);
+    if (changed) body.images = pics.map((x) => x.data || 'keep:' + x.keep);
+    $('save').disabled = true; $('save').textContent = pics.some((x) => x.data) ? 'Rasmlar yuklanmoqda…' : 'Saqlanmoqda…';
+    try {
+      const r = await call(p ? `products/${p.id}` : 'products', body);
+      closeSheet(); toast(p ? 'Saqlandi' : r.review ? "Yuborildi ✓ — admin tekshirgach do'konda chiqadi" : "Qo'shildi ✓ — do'konda chiqdi");
+      tab = 'products'; show();
+    } catch (e) { toast(e.message); $('save').disabled = false; $('save').textContent = 'Saqlash'; }
+  };
+}
+
+async function sellersView(main) {
+  const [{ items, active, max, tariffs }] = await Promise.all([call('sellers'), refreshStats()]);
+  main.innerHTML = `<div class="stat" style="margin-bottom:10px"><div class="n">${active} / ${max}</div><div class="l">Faol sotuvchilar (chegara Sozlamalarda o'zgaradi)</div></div>` + (items.length ? items.map((s) => `
+    <div class="card">
+      <div class="top"><b>🏪 ${esc(s.shop)}</b>${pill(s.status)}</div>
+      <div class="muted">${esc(s.name)}${s.username ? ` · <a href="https://t.me/${esc(s.username)}">@${esc(s.username)}</a>` : ''} · ID ${esc(s.id)}</div>
+      <div>📞 ${esc(s.phone)} ${s.phoneVerified ? '✔' : ''}</div>
+      <div>🔗 ${esc(s.link)}</div>
+      <div>👕 ${esc(s.about)}</div>
+      <div class="muted">Mahsulot: ${s.products} · Sotuv: ${money(s.sales)}${s.trusted ? ' · ⭐ ishonchli' : ''}</div>
+      ${s.status === 'faol' ? `<div class="muted">💼 Tarif: <b>${esc(tariffs[s.tariff].name)}</b> ${s.tariff === 'obuna' ? `(oyiga ${money(tariffs.obuna.price)})` : `(${tariffs[s.tariff].rate}%)`}${s.debt ? ` · <span style="color:var(--bad)">qarz: ${money(s.debt)}</span>` : ''}</div>
+        ${s.tariff === 'obuna' ? `<div class="muted">📅 Obuna: ${s.subUntil > Date.now() ? `<b>${new Date(s.subUntil).toLocaleDateString('ru-RU')}</b> gacha` : `<span style="color:var(--bad)">tugagan — mahsulotlari yashirin</span>`}</div>` : ''}
+        <div class="acts" style="margin-top:6px">${Object.keys(tariffs).filter((k) => k !== s.tariff).map((k) => `<button class="btn" data-s="${esc(s.id)}" data-a="tariff" data-t="${k}">→ ${esc(tariffs[k].name)}</button>`).join('')}
+        ${s.tariff === 'obuna' ? `<button class="btn ok" data-s="${esc(s.id)}" data-a="subpay">💰 Obuna to'lovi</button>` : ''}${s.debt ? `<button class="btn ok" data-s="${esc(s.id)}" data-a="pay" data-d="${s.debt}">💰 Komissiya to'lovi</button>` : ''}</div>` : ''}
+      ${s.status === 'faol' ? `<div class="muted">📝 Shartlar: ${s.termsAt ? 'rozi bo\'lgan ' + when(s.termsAt) : 'hali rozi bo\'lmagan'}</div>` : ''}
+      <div class="acts">
+        ${s.status !== 'rad' ? `<button class="btn pri" data-s="${esc(s.id)}" data-a="chat">💬 Yozish</button>` : ''}
+        ${s.status === 'kutilmoqda' ? `<button class="btn ok" data-s="${esc(s.id)}" data-a="approve">✅ Kelishdik — tasdiqlash</button><button class="btn bad" data-s="${esc(s.id)}" data-a="reject">✖ Rad etish</button>` : ''}
+        ${s.status === 'faol' ? `<button class="btn" data-s="${esc(s.id)}" data-a="trust">${s.trusted ? 'Ishonchni olish' : '⭐ Ishonchli qilish'}</button><button class="btn bad" data-s="${esc(s.id)}" data-a="block">⛔ Bloklash</button>` : ''}
+        ${['bloklangan', 'toxtatilgan'].includes(s.status) ? `<button class="btn ok" data-s="${esc(s.id)}" data-a="unblock">Qayta ochish</button>` : ''}
+      </div>
+    </div>`).join('') : `<div class="empty">Hali sotuvchi yo'q.<br>Sotuvchi bo'lmoqchi odam botda «🏪 Sotuvchilar uchun» tugmasini bosadi.</div>`);
+  main.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
+    if ((b.dataset.a === 'block' || b.dataset.a === 'reject') && !confirm('Ishonchingiz komilmi? Sotuvchiga xabar boradi.')) return;
+    if (b.dataset.a === 'tariff') {
+      const t = b.dataset.t, msg = t === 'reklama' ? `Reklama tarifi: komissiya ${tariffs.reklama.rate}%, mahsulotlari ro'yxat boshida chiqadi. O'tkazilsinmi?`
+        : t === 'obuna' ? `Oylik obuna: oyiga ${money(tariffs.obuna.price)}, sotuvdan komissiya olinmaydi. To'lov uchun 3 kun muhlat beriladi, keyin to'lanmasa mahsulotlari yashiriladi. O'tkazilsinmi?`
+        : `Oddiy tarifga (${tariffs.oddiy.rate}%) o'tkazilsinmi?`;
+      if (!confirm(msg)) return;
+      try { await call(`sellers/${b.dataset.s}/tariff`, { tariff: b.dataset.t }); toast('Saqlandi, sotuvchiga xabar ketdi'); sellersView(main); } catch (e) { toast(e.message); }
+      return;
+    }
+    if (b.dataset.a === 'pay') { payDialog(b.dataset.s, Number(b.dataset.d), () => sellersView(main)); return; }
+    if (b.dataset.a === 'subpay') {
+      const m = prompt('Necha oyga to\'ladi? (1–12)', '1'); if (!m) return;
+      const v = prompt('Qancha to\'ladi? (so\'m)', String(tariffs.obuna.price * (Number(m) || 1))); if (!v) return;
+      try { await call('payments', { seller: b.dataset.s, amount: v, kind: 'obuna', months: m }); toast('Obuna uzaytirildi, sotuvchiga xabar ketdi'); sellersView(main); } catch (e) { toast(e.message); }
+      return;
+    }
+    if (b.dataset.a === 'approve' && !confirm("Suhbatlashib, shartlarga kelishdingizmi? Tasdiqlansinmi?")) return;
+    b.disabled = true;
+    if (b.dataset.a === 'chat') {
+      try { await call(`sellers/${b.dataset.s}/chat`, {}); toast('Botga o\'ting va xabaringizni yozing'); setTimeout(() => tg?.close(), 1200); }
+      catch (e) { toast(e.message); b.disabled = false; }
+      return;
+    }
+    try { await call(`sellers/${b.dataset.s}/${b.dataset.a}`, {}); toast('Saqlandi'); sellersView(main); }
+    catch (e) { toast(e.message); b.disabled = false; }
+  });
+}
+
+// sotuvchidan komissiya to'lovini yozib qo'yish
+async function payDialog(seller, debt, done) {
+  const v = prompt(`Sotuvchi qancha to'ladi? (qarzi: ${money(debt)})`, String(debt));
+  if (!v) return;
+  try { await call('payments', { seller, amount: v }); toast("To'lov yozildi, sotuvchiga xabar ketdi"); done(); } catch (e) { toast(e.message); }
+}
+async function reportView(main) {
+  const [r, c] = await Promise.all([call('report'), call('complaints'), refreshStats()]);
+  const sel = r.items.filter((x) => !x.own), own = r.items.find((x) => x.own);
+  const fee = sel.reduce((s, x) => s + x.fee, 0), paid = sel.reduce((s, x) => s + x.paid, 0), debt = sel.reduce((s, x) => s + x.debt, 0);
+  main.innerHTML = `${back}
+    <div class="stats">
+      <div class="stat"><div class="n">${money(fee)}</div><div class="l">Jami komissiya</div></div>
+      <div class="stat"><div class="n">${money(paid)}</div><div class="l">To'langan</div></div>
+      <div class="stat ${debt ? 'alert' : ''} wide"><div class="n">${money(debt)}</div><div class="l">Sotuvchilarning qarzi</div></div>
+      ${own ? `<div class="stat wide"><div class="n">${money(own.sum)}</div><div class="l">O'zingizning sotuvingiz (${own.count} ta buyurtma)</div></div>` : ''}
+    </div>
+    <h3>Sotuvchilar bo'yicha</h3>
+    ${sel.length ? sel.map((x) => `<div class="card"><div class="top"><b>${esc(x.shop)}</b><span class="muted">${x.tariff === 'reklama' ? '⭐ ' : ''}${x.rate}%</span></div>
+      <div class="muted">Sotuv: ${money(x.sum)} (${x.count} ta) · komissiya ${money(x.fee)} · to'langan ${money(x.paid)}</div>
+      <div class="top" style="margin-top:6px"><b style="color:${x.debt ? 'var(--bad)' : 'var(--ok)'}">${x.debt ? 'Qarz: ' + money(x.debt) : "✓ Qarz yo'q"}</b>${x.debt ? `<button class="btn ok" data-pay="${esc(x.id)}" data-d="${x.debt}">💰 To'lov qabul qilish</button>` : ''}</div></div>`).join('') : '<div class="card muted">Hali sotuvchilarning yuborilgan buyurtmasi yo\'q</div>'}
+    <h3>Shikoyatlar (${c.items.length})</h3>
+    ${c.items.length ? c.items.map((x) => `<div class="card"><div class="top"><b>#${x.order} · ${esc(x.shop)}</b><span class="muted">${when(x.at)}</span></div><div>${esc(x.reason)}</div></div>`).join('') : '<div class="card muted">Shikoyat yo\'q</div>'}`;
+  main.querySelectorAll('[data-pay]').forEach((b) => b.onclick = () => payDialog(b.dataset.pay, Number(b.dataset.d), () => reportView(main)));
+}
+
+async function bonusesView(main) {
+  const r = await call('bonuses');
+  main.innerHTML = `${back}<div class="card muted">🎁 Har bir mijozning shaxsiy havolasi bor (do'konda «Do'stingizni taklif qiling»). Do'sti shu havola orqali kirib xarid qilsa va buyurtma yuborilsa, taklif qilganga ${r.rate}% bonus yoziladi. Foizni Sozlamalarda o'zgartirasiz.</div>` +
+    (r.items.length ? r.items.map((x) => `<div class="card"><div class="top"><b>${esc(x.name)}</b>${x.username ? `<a href="https://t.me/${esc(x.username)}">@${esc(x.username)}</a>` : ''}</div>
+      <div class="muted">Do'stlari: ${x.friends} · jami bonus: ${money(x.earned)} · to'langan: ${money(x.paid)}</div>
+      <div class="top" style="margin-top:6px"><b>${x.balance ? "To'lanmagan: " + money(x.balance) : "✓ Hammasi to'langan"}</b>${x.balance ? `<button class="btn ok" data-bp="${esc(x.id)}" data-v="${x.balance}">✓ To'landi</button>` : ''}</div></div>`).join('')
+      : `<div class="empty">Hali hech kim do'st taklif qilmagan</div>`);
+  main.querySelectorAll('[data-bp]').forEach((b) => b.onclick = async () => {
+    if (!confirm(`${money(Number(b.dataset.v))} bonus to'landi deb belgilansinmi? Mijozga xabar boradi.`)) return;
+    try { await call(`bonuses/${b.dataset.bp}/pay`, {}); toast('Saqlandi'); bonusesView(main); } catch (e) { toast(e.message); }
+  });
+}
+
+// ---- Boshqaruv ----
+const back = `<button class="btn" style="margin-bottom:12px" onclick="tab='more';show()">‹ Orqaga</button>`;
+const go = (t) => { tab = t; show(); window.scrollTo(0, 0); };
+function moreView(main) {
+  const items = [['report', '📊', 'Hisobot va komissiya', "Sotuv, komissiya to'lovlari, qarzlar, shikoyatlar"], ['bonuses', '🎁', 'Do\'st bonuslari', "Kim kimni taklif qildi, bonus to'lash"], ['promos', '🎟', 'Promokodlar', "Chegirma kodlari yaratish"], ['users', '👥', 'Mijozlar', "Botdan foydalanganlar, bloklash"], ['broadcast', '📣', 'Hammaga xabar', "Aksiya yoki yangilik yuborish"],
+    ['settings', '⚙️', 'Sozlamalar', 'Nom, telefon, karta, komissiya, salomlashish'], ['cats', '🗂', "Bo'limlar", "Katalog bo'limlarini o'zgartirish"], ['faq', '❓', 'Savol-javob', "Mijozlar uchun savollar"]];
+  main.innerHTML = items.map(([t, i, n, d]) => `<button class="card" style="width:100%;text-align:left;display:flex;gap:12px;align-items:center" onclick="go('${t}')"><span style="font-size:26px">${i}</span><span style="flex:1"><b>${n}</b><br><span class="muted">${d}</span></span><span class="muted">›</span></button>`).join('');
+}
+
+async function usersView(main) {
+  const { items } = await call('users');
+  let q = '', uf = 'all';
+  const draw = () => {
+    const list = items.filter((u) => (!q || (u.name + ' ' + u.username + ' ' + u.id + ' ' + (u.phone || '')).toLowerCase().includes(q)) && (uf === 'all' || (uf === 'buy' ? u.orders : uf === 'new' ? Date.now() - new Date(u.first) < 7 * 864e5 : uf === 'block' ? u.blocked : !u.orders)));
+    $('ulist').innerHTML = list.length ? list.map((u) => `
+      <div class="card">
+        <div class="top"><b>${esc(u.name || 'Nomsiz')}</b>${u.blocked ? pill('bloklangan') : u.admin ? '<span class="pill p-faol">Admin</span>' : u.seller ? '<span class="pill p-yuborildi">Sotuvchi</span>' : ''}</div>
+        <div class="muted">${u.username ? `<a href="https://t.me/${esc(u.username)}">@${esc(u.username)}</a> · ` : ''}ID ${esc(u.id)}</div>
+        ${u.phone ? `<div>📞 <a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>${u.region ? ` · 📍 ${esc(u.region)}` : ''}</div>` : ''}
+        <div class="muted">Birinchi: ${when(u.first)} · oxirgi: ${when(u.last)} · ${u.activeDays || 1} kun kirgan${u.lang ? ` · til: ${esc(u.lang)}` : ''}${u.app ? ' · 📱 Mini App' : ''}</div>
+        <div>Buyurtma: <b>${u.orders}</b> · ${money(u.sum)}</div>
+        ${u.admin ? '' : `<div class="acts">${u.blocked ? `<button class="btn ok" data-u="${esc(u.id)}" data-a="unblock">Blokdan chiqarish</button>` : `<button class="btn bad" data-u="${esc(u.id)}" data-a="block">⛔ Bloklash</button>`}</div>`}
+      </div>`).join('') : '<div class="empty">Topilmadi</div>';
+    $('ulist').querySelectorAll('[data-u]').forEach((b) => b.onclick = async () => {
+      if (b.dataset.a === 'block' && !confirm('Bloklangan odam botdan va saytdan foydalana olmaydi. Davom etasizmi?')) return;
+      try { await call(`users/${b.dataset.u}/${b.dataset.a}`, {}); toast('Saqlandi'); usersView(main); } catch (e) { toast(e.message); }
+    });
+  };
+  main.innerHTML = `${back}<div class="stats" style="margin-bottom:10px"><div class="stat"><div class="n">${items.length}</div><div class="l">Jami odam</div></div><div class="stat"><div class="n">${items.filter((u) => u.orders).length}</div><div class="l">Buyurtma berganlar</div></div></div>
+    <input id="uq" placeholder="Ism, @username, telefon yoki ID bo'yicha qidirish" style="margin-bottom:10px">
+    <div class="filters" id="uf">${[['all', 'Hammasi'], ['buy', 'Xaridorlar'], ['nobuy', 'Xarid qilmaganlar'], ['new', 'Yangi (7 kun)'], ['block', 'Bloklangan']].map(([k, l]) => `<button class="chip ${k === 'all' ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+    <div id="ulist"></div>`;
+  $('uq').oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
+  $('uf').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; uf = b.dataset.f; $('uf').querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  draw();
+}
+
+async function broadcastView(main) {
+  const { items } = await call('users');
+  const n = items.filter((u) => !u.blocked && !u.admin).length;
+  main.innerHTML = `${back}
+    <div class="card"><b>📣 Hammaga xabar</b><div class="muted">Xabar botdan foydalangan <b>${n}</b> kishiga boradi (bloklanganlarga bormaydi).</div>
+      <label class="f">Xabar matni</label><textarea id="bText" rows="6" placeholder="Masalan: Bugun hamma paltolarga 20% chegirma!"></textarea>
+      <label class="consent" style="display:flex;gap:10px;margin-top:12px"><input type="checkbox" id="bShop" checked style="width:20px;height:20px"> «🛍 Do'konni ochish» tugmasini qo'shish</label>
+      <div class="acts"><button class="btn pri" id="bSend" style="flex:1;padding:13px">Yuborish</button></div>
+      <div class="muted" style="margin-top:8px">Juda ko'p xabar yuborsangiz, odamlar botni o'chirib qo'yishi mumkin. Haftasiga 1–2 marta yetarli.</div></div>`;
+  $('bSend').onclick = async () => {
+    const text = $('bText').value.trim();
+    if (text.length < 2) return toast('Xabar matnini yozing');
+    if (!confirm(`Xabar ${n} kishiga yuborilsinmi? Yuborilgandan keyin qaytarib bo'lmaydi.`)) return;
+    $('bSend').disabled = true;
+    try { const r = await call('broadcast', { text, withShop: $('bShop').checked }); toast(`Yuborilmoqda: ${r.count} kishi. Tugagach botda hisobot keladi.`); $('bText').value = ''; }
+    catch (e) { toast(e.message); }
+    $('bSend').disabled = false;
+  };
+}
+
+// 🎟 promokodlar: xaridor buyurtmada kiritadi, chegirma faqat shu do'kon tovarlariga
+async function promoCard(el) {
+  const r = await call('promos');
+  el.innerHTML = `<b>🎟 Promokodlar</b><div class="muted">Xaridor buyurtmada kodni kiritsa, sizning tovarlaringizga chegirma bo'ladi. Har xaridor bir marta ishlatadi.</div>
+    ${r.items.map((x) => `<div class="top" style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><span><b>${esc(x.code)}</b> · −${x.percent}%<br><span class="muted">${x.used}${x.max ? '/' + x.max : ''} marta ishlatildi${x.until ? ' · ' + new Date(x.until).toLocaleDateString('ru-RU') + ' gacha' : ''}${x.until && x.until < Date.now() ? ' (tugagan)' : ''}</span></span><button class="btn bad" data-del="${esc(x.code)}">O'chirish</button></div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <div style="flex:2"><label class="f">Kod</label><input id="prC" placeholder="YANGI10" style="text-transform:uppercase"></div>
+      <div style="flex:1"><label class="f">Chegirma %</label><input id="prP" inputmode="numeric" placeholder="10"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div style="flex:1"><label class="f">Necha kun? (bo'sh — muddatsiz)</label><input id="prD" inputmode="numeric" placeholder="7"></div>
+      <div style="flex:1"><label class="f">Necha kishi? (bo'sh — cheksiz)</label><input id="prM" inputmode="numeric" placeholder="100"></div>
+    </div>
+    <div class="acts"><button class="btn pri" id="prAdd" style="flex:1;padding:12px">+ Promokod yaratish</button></div>`;
+  el.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm(`${b.dataset.del} o'chirilsinmi?`)) return; try { await call(`promos/${b.dataset.del}/delete`, {}); promoCard(el); } catch (e) { toast(e.message); } });
+  el.querySelector('#prAdd').onclick = async () => {
+    try { await call('promos', { code: el.querySelector('#prC').value, percent: el.querySelector('#prP').value, days: el.querySelector('#prD').value, max: el.querySelector('#prM').value }); toast('Promokod yaratildi ✓ Xaridorlarga ayting'); promoCard(el); } catch (e) { toast(e.message); }
+  };
+}async function settingsView(main) {
+  const s = await call('settings');
+  main.innerHTML = `${back}
+    <div class="card" style="display:flex;gap:14px;align-items:center">
+      <label style="width:72px;height:72px;border-radius:50%;flex:none;background:var(--accent) center/cover;${s.logo ? `background-image:url('${s.logo}');` : ''}display:grid;place-items:center;color:#fff;font-size:26px;font-weight:700;cursor:pointer" id="logoPick">${s.logo ? '' : esc(s.shop.slice(0, 1).toUpperCase())}<input type="file" accept="image/*" id="logoFile" hidden></label>
+      <div style="flex:1"><b>🏷 Do'kon logosi</b><div class="muted">Do'kon sahifasida chiqadi. Doiraga bosib rasm tanlang.</div></div>
+    </div>
+    <div class="card">
+      <label class="f" style="margin-top:0">Do'kon nomi</label><input id="sShop" value="${esc(s.shop)}">
+      <label class="f">Telefon (mijozlar ko'radi)</label><input id="sPhone" value="${esc(s.phone)}" placeholder="+998901234567">
+      <label class="f">To'lov kartasi (buyurtma tasdiqlanganda mijozga yuboriladi)</label><input id="sCard" inputmode="numeric" value="${esc(s.card)}" placeholder="8600 1234 1234 1234">
+      <label class="f">Oldindan to'lov, % (0 — o'chiq; 100 — to'liq summa). Mijoz kartaga to'lab, chekni botga yuboradi</label><input id="sPrepay" inputmode="numeric" value="${s.prepay}">
+      <label class="f">To'lov haqida izoh</label><textarea id="sPay" rows="2">${esc(s.payNote)}</textarea>
+      <label class="f">Salomlashish matni (/start, video ostida). {ism} — mijoz ismi. Bo'sh qolsa — standart matn</label><textarea id="sWelcome" rows="3">${esc(s.welcome)}</textarea>
+    </div>
+    <div class="card">
+      <label class="f" style="margin-top:0">Sotuvchilardan komissiya («Oddiy» tarif), %</label><input id="sCom" inputmode="decimal" value="${s.commission}">
+      <label class="f">«Reklama ⭐» tarifi komissiyasi, % (mahsulotlari ro'yxat boshida chiqadi)</label><input id="sAd" inputmode="decimal" value="${s.adCommission}">
+      <label class="f">«Oylik obuna 📅» narxi, so'm (komissiyasiz)</label><input id="sSub" inputmode="numeric" value="${s.subPrice}">
+      <label class="f">Do'st taklif qilish bonusi, % (do'sti xaridining shuncha foizi)</label><input id="sRef" inputmode="decimal" value="${s.refPercent}">
+      <label class="f">Shikoyat chegarasi (shuncha turli xaridor shikoyat qilsa, sotuvchi avtomatik to'xtaydi)</label><input id="sLim" inputmode="numeric" value="${s.complaintLimit}">
+      <label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="sRev" ${s.productReview ? 'checked' : ''} style="width:20px;height:20px;flex:none"> Sotuvchi mahsulotlarini avval men tekshiray (o'chiq bo'lsa — darrov do'konda chiqadi)</label>
+      <label class="f">Sotuvchilar chegarasi (bundan ko'p sotuvchi qabul qilinmaydi)</label><input id="sMax" inputmode="numeric" value="${s.maxSellers}">
+      <label class="f">Mijoz ma'lumotini saqlash muddati, kun</label><input id="sRet" inputmode="numeric" value="${s.retention}">
+    </div>
+    <div class="card">
+      <label class="f" style="margin-top:0">📝 Sotuvchilar uchun shartlar (sotuvchi panelga birinchi kirganda ko'radi va «Roziman» bosadi). {komissiya} — foiz o'zi qo'yiladi</label>
+      <textarea id="sTerms" rows="9">${esc(s.sellerTerms)}</textarea>
+    </div>
+    <div class="card">
+      <label class="f" style="margin-top:0">📄 Oferta (xaridor buyurtma berishda rozi bo'ladi; do'kon pastida ham chiqadi)</label>
+      <textarea id="sOferta" rows="8">${esc(s.oferta)}</textarea>
+      <label class="f">↩️ Qaytarish qoidalari</label>
+      <textarea id="sQayt" rows="7">${esc(s.qaytarish)}</textarea>
+    </div>
+    <button class="add" id="sSave">Saqlash</button>`;
+  $('logoFile').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { toast('Yuklanmoqda…'); const img = await shrink(f); const r = await call('logo', { image: img }); $('logoPick').style.backgroundImage = `url('${r.logo}')`; $('logoPick').firstChild.nodeType === 3 && ($('logoPick').firstChild.nodeValue = ''); toast('Logo saqlandi ✓'); }
+    catch (er) { toast(er.message); }
+  };
+  $('sSave').onclick = async () => {
+    $('sSave').disabled = true;
+    try {
+      await call('settings', { shop: $('sShop').value, phone: $('sPhone').value, card: $('sCard').value, payNote: $('sPay').value, welcome: $('sWelcome').value, commission: $('sCom').value, complaintLimit: $('sLim').value, maxSellers: $('sMax').value, productReview: $('sRev').checked, sellerTerms: $('sTerms').value, adCommission: $('sAd').value, subPrice: $('sSub').value, prepay: $('sPrepay').value, refPercent: $('sRef').value, oferta: $('sOferta').value, qaytarish: $('sQayt').value, retention: $('sRet').value });
+      toast('Saqlandi ✓'); refreshStats();
+    } catch (e) { toast(e.message); }
+    $('sSave').disabled = false;
+  };
+}
+
+async function catsView(main) {
+  const s = await call('settings'); CATS = s.cats;
+  const last = CATS.length - 1;
+  main.innerHTML = `${back}<div class="card muted">Oxirgi bo'lim («${esc(CATS[last])}») o'chirilmaydi: bo'limi yo'q mahsulotlar shu yerga tushadi. O'chirilgan bo'lim mahsulotlari ham shu yerga o'tadi.</div>` +
+    CATS.map((c, i) => `<div class="card" style="display:flex;gap:8px;align-items:center"><input value="${esc(c)}" data-i="${i}" class="cname"><button class="btn" data-save="${i}">💾</button>${i < last ? `<button class="btn bad" data-del="${i}">🗑</button>` : ''}</div>`).join('') +
+    `<div class="card" style="display:flex;gap:8px"><input id="newCat" placeholder="Yangi bo'lim, masalan 🧣 Sharflar"><button class="btn pri" id="addCat">Qo'shish</button></div>`;
+  const run = async (body) => { try { await call('cats', body); toast('Saqlandi'); catsView(main); } catch (e) { toast(e.message); } };
+  main.querySelectorAll('[data-save]').forEach((b) => b.onclick = () => run({ action: 'rename', i: Number(b.dataset.save), name: main.querySelector(`.cname[data-i="${b.dataset.save}"]`).value }));
+  main.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => confirm(`«${CATS[b.dataset.del]}» o'chirilsinmi? Mahsulotlari «${CATS[last]}»ga o'tadi.`) && run({ action: 'delete', i: Number(b.dataset.del) }));
+  $('addCat').onclick = () => run({ action: 'add', name: $('newCat').value });
+}
+
+async function faqView(main) {
+  const s = await call('settings');
+  let items = s.faq.map((x) => ({ ...x }));
+  const draw = () => {
+    main.innerHTML = `${back}<div class="muted" style="margin:0 4px 10px">Mijoz botda «❓ Savol-javob» ni bossa, shular chiqadi.</div>` +
+      items.map((x, i) => `<div class="card"><label class="f" style="margin-top:0">Savol ${i + 1}</label><input data-q="${i}" value="${esc(x.q)}"><label class="f">Javob</label><textarea data-a="${i}" rows="3">${esc(x.a)}</textarea><div class="acts"><button class="btn bad" data-del="${i}">🗑 O'chirish</button></div></div>`).join('') +
+      `<button class="btn" id="fAdd" style="width:100%;padding:12px;margin-bottom:10px">+ Savol qo'shish</button><button class="add" id="fSave">Saqlash</button>`;
+    main.querySelectorAll('[data-q]').forEach((el) => el.oninput = () => items[el.dataset.q].q = el.value);
+    main.querySelectorAll('[data-a]').forEach((el) => el.oninput = () => items[el.dataset.a].a = el.value);
+    main.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { items.splice(Number(b.dataset.del), 1); draw(); });
+    $('fAdd').onclick = () => { items.push({ q: '', a: '' }); draw(); main.querySelector(`[data-q="${items.length - 1}"]`).focus(); };
+    $('fSave').onclick = async () => { try { const r = await call('faq', { items }); toast(`Saqlandi: ${r.count} ta savol`); } catch (e) { toast(e.message); } };
+  };
+  draw();
+}
+
+show();
+</script>
+</body>
+</html>

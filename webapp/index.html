@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Do'kon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f3f1f2);
+    --text: var(--tg-theme-text-color, #1d1a1c);
+    --hint: var(--tg-theme-hint-color, #8a8387);
+    --accent: #7a1f45;
+    --accent-text: #ffffff;
+    --sale: #d62f4b;
+    --line: rgba(127, 127, 127, .18);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg2); color: var(--text); font: 15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; width: 100%; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 12px 96px; }
+
+  header { background: linear-gradient(135deg, #7a1f45, #a8325f); color: var(--accent-text); padding: 16px 16px 52px; }
+  .hrow { max-width: 696px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+  header .shop { font-size: 24px; font-weight: 700; letter-spacing: .3px; }
+  header .sub { opacity: .8; font-size: 13px; margin-top: 2px; }
+  .hbtn { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.16); font-size: 18px; position: relative; flex: none; }
+  .hbtn .cnt { position: absolute; top: -3px; right: -3px; background: #fff; color: var(--accent); font-size: 10px; font-weight: 800; border-radius: 99px; min-width: 17px; height: 17px; line-height: 17px; padding: 0 4px; }
+  .search { margin: -36px 12px 0; position: relative; max-width: 696px; }
+  @media (min-width: 720px) { .search { margin-left: auto; margin-right: auto; } }
+  .search input { padding-left: 38px; border: 0; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: .5; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { white-space: nowrap; padding: 7px 13px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; }
+  .chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  /* kategoriyalar + saralash — bitta qator */
+  .bar { display: flex; align-items: center; gap: 8px; padding: 14px 0 4px; }
+  .bar .chips { flex: 1; min-width: 0; padding: 4px 2px 10px; margin: -4px 0 -10px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .bar .chip { padding: 8px 15px; font-weight: 600; font-size: 13px; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.08); transition: transform .15s, background .2s; }
+  .bar .chip:active { transform: scale(.95); }
+  .bar .chip.on { background: linear-gradient(135deg, #7a1f45, #b0386a); box-shadow: 0 3px 10px rgba(122,31,69,.35); }
+  .sortbox { position: relative; flex: none; }
+  .sortbtn { display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border-radius: 99px; background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,.08); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .sortbtn svg { opacity: .7; }
+  .sortmenu { position: absolute; right: 0; top: 42px; z-index: 30; background: var(--bg); border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.18); padding: 6px; min-width: 170px; }
+  .sortmenu[hidden] { display: none; }
+  .sortmenu button { display: flex; width: 100%; justify-content: space-between; padding: 10px 12px; border-radius: 10px; font-size: 14px; text-align: left; }
+  .sortmenu button.on { background: var(--bg2); font-weight: 700; color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .card { background: var(--bg); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-align: left; cursor: pointer; }
+  .ph { aspect-ratio: 3/4; background: var(--bg2) center/cover no-repeat; position: relative; }
+  .ph.none { display: grid; place-items: center; color: var(--hint); font-size: 34px; }
+  .heart { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.9); font-size: 16px; line-height: 32px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .badge { position: absolute; left: 8px; top: 8px; background: var(--sale); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
+  .left { position: absolute; left: 8px; bottom: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 7px; }
+  .card .body { padding: 9px 10px 11px; }
+  .price { font-weight: 700; font-size: 15px; }
+  .price.sale { color: var(--sale); }
+  .old { color: var(--hint); text-decoration: line-through; font-size: 12px; font-weight: 400; margin-left: 4px; }
+  .name { font-size: 13px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .shopname { font-size: 11px; color: var(--hint); margin-top: 3px; }
+  .empty { text-align: center; color: var(--hint); padding: 60px 20px; }
+
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 18px 18px 0 0; z-index: 11; transform: translateY(100%); transition: transform .25s ease; padding-bottom: 90px; }
+  .sheet.open { transform: none; }
+  .sheet-bg.open { display: block; }
+  .sheet .inner { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .sheet h2 { margin: 14px 0 4px; font-size: 20px; }
+  .sheet .desc { color: var(--hint); margin: 6px 0 0; }
+  .gal { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: var(--radius); scrollbar-width: none; }
+  .gal::-webkit-scrollbar { display: none; }
+  .gal .big { flex: 0 0 100%; aspect-ratio: 1; background: var(--bg2) center/contain no-repeat; scroll-snap-align: center; }
+  .dots { display: flex; justify-content: center; gap: 5px; margin-top: 8px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+  .dots i.on { background: var(--accent); width: 16px; border-radius: 3px; }
+  .sizes { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .size { min-width: 46px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 10px; font-weight: 600; }
+  .size.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+  .close { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,.35); color: #fff; font-size: 20px; line-height: 34px; z-index: 2; }
+  .close.flat { position: static; float: right; background: var(--bg2); color: var(--text); }
+  .pheart { position: absolute; right: 54px; top: 12px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 17px; line-height: 34px; z-index: 2; }
+  .shoplink { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 12px; padding: 10px 12px; margin-top: 12px; width: 100%; text-align: left; }
+  .shoplink .av, .shophead .av { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .note { font-size: 13px; margin-top: 8px; font-weight: 600; color: var(--sale); }
+  .shophead { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .shophead .av { width: 54px; height: 54px; font-size: 22px; }
+  .follow { padding: 9px 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; }
+  .follow.on { background: var(--bg2); color: var(--text); }
+  .shoprow { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+
+  .row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .row .thumb { width: 56px; height: 72px; border-radius: 8px; background: var(--bg2) center/cover; flex: none; }
+  .row .info { flex: 1; min-width: 0; }
+  .qty { display: flex; align-items: center; gap: 8px; }
+  .qty button { width: 30px; height: 30px; border-radius: 8px; background: var(--bg2); font-size: 18px; }
+  .total { display: flex; justify-content: space-between; font-weight: 700; font-size: 17px; padding: 14px 0; }
+  label.f { display: block; font-size: 13px; color: var(--hint); margin: 12px 0 5px; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13px; }
+  .consent input { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+  .policy { font-size: 12px; color: var(--hint); white-space: pre-line; background: var(--bg2); border-radius: 10px; padding: 10px; margin-top: 8px; display: none; }
+  .link { color: var(--accent); text-decoration: underline; }
+
+  .ord { background: var(--bg2); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .ord .top { display: flex; justify-content: space-between; align-items: center; }
+  .steps { display: flex; gap: 4px; margin: 10px 0 4px; }
+  .steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+  .steps i.on { background: var(--accent); }
+  .steps.bad i { background: #e7b3bc; }
+  .slabels { display: flex; justify-content: space-between; font-size: 11px; color: var(--hint); }
+  .btn { padding: 8px 12px; border-radius: 10px; background: var(--bg); font-size: 13px; font-weight: 600; margin-top: 8px; }
+
+  .refban { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: linear-gradient(135deg, #f7e7c6, #f3d79b); color: #5a3a00; }
+  .refban .ic { font-size: 28px; }
+  .refban[hidden] { display: none; }
+  .askbtn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 7px 10px; border-radius: 8px; }
+  .av img, .avimg { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+  .bubble { background: var(--bg2); border-radius: 14px 14px 14px 4px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .bubble.me { background: var(--accent); color: #fff; border-radius: 14px 14px 4px 14px; margin-left: 40px; }
+  .phonebox { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 10px; padding: 11px 12px; }
+  .paybox { background: var(--bg2); border-radius: 14px; padding: 14px; margin: 10px 0; text-align: center; }
+  .paybox .amt { font-size: 24px; font-weight: 800; margin: 4px 0; }
+  .paybox .cardno { font-size: 19px; font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+  .paystat { font-size: 13px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg2); }
+  .paystat.tolandi { color: #1f8a4c; } .paystat.rad { color: #c0392b; }
+  .phonebox .ok { color: #1f8a4c; font-size: 12px; font-weight: 700; }
+  .promo { position: absolute; left: 8px; top: 8px; background: #f4b400; color: #3a2a00; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
+  .badge + .promo { top: 34px; }
+  .foot { text-align: center; font-size: 12px; color: var(--hint); padding: 22px 0 8px; }
+  .foot button { color: var(--hint); text-decoration: underline; font-size: 12px; margin: 0 6px; }
+  .reflink { background: var(--bg2); border-radius: 10px; padding: 12px; font-size: 13px; word-break: break-all; margin: 10px 0; }
+  .pagetext { white-space: pre-wrap; line-height: 1.55; font-size: 14px; }
+  .fab { position: fixed; left: 12px; right: 12px; bottom: 14px; max-width: 696px; margin: 0 auto; background: var(--accent); color: var(--accent-text); border-radius: 14px; padding: 15px; font-weight: 700; display: none; z-index: 12; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .fab.show { display: block; }
+  /* ⭐ baho */
+  .rate { font-size: 12px; color: var(--text); margin-top: 3px; }
+  .rate b { color: #f4a100; }
+  .rate span { color: var(--hint); }
+  .revs { margin-top: 18px; }
+  .revs h3, .sim h3, .recent h3 { font-size: 16px; margin: 0 0 8px; }
+  .rev { background: var(--bg2); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+  .rev .st { color: #f4a100; letter-spacing: 1px; }
+  .starpick { display: flex; gap: 6px; font-size: 30px; margin: 6px 0; }
+  .starpick button { color: #d9d2d6; line-height: 1; }
+  .starpick button.on { color: #f4a100; }
+  /* ⏰ aksiya */
+  .timer { font-variant-numeric: tabular-nums; }
+  .dealtag { position: absolute; left: 8px; bottom: 8px; background: linear-gradient(135deg, #ff5a36, #d62f4b); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
+  .deal { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; margin-top: 12px; padding: 10px; border-radius: var(--radius); background: linear-gradient(135deg, #ff5a36, #c2185b); color: #fff; box-shadow: 0 6px 18px rgba(214,47,75,.3); }
+  .deal .dph { width: 74px; height: 92px; border-radius: 10px; background: rgba(255,255,255,.2) center/cover; flex: none; display: grid; place-items: center; font-size: 30px; }
+  .deal .dt { font-size: 12px; font-weight: 800; letter-spacing: .4px; opacity: .95; }
+  .deal .dn { font-size: 14px; margin: 2px 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .deal .dp { font-size: 18px; font-weight: 800; }
+  .deal .dp s { font-size: 12px; font-weight: 400; opacity: .8; margin-left: 4px; }
+  .deal .clock { display: inline-block; margin-top: 4px; background: rgba(0,0,0,.25); border-radius: 7px; padding: 3px 8px; font-size: 13px; font-weight: 800; }
+  .dealnote { display: inline-block; margin-top: 8px; background: linear-gradient(135deg, #ff5a36, #d62f4b); color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 700; }
+  /* 👁 ko'rganlar va 🧩 o'xshashlar — gorizontal qator */
+  .recent { margin-top: 14px; }
+  .hrow2 { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .hrow2::-webkit-scrollbar { display: none; }
+  .hrow2 .card { flex: 0 0 31%; max-width: 150px; }
+  .hrow2 .card .body { padding: 6px 8px 8px; }
+  .hrow2 .price { font-size: 13px; white-space: nowrap; }
+  .hrow2 .old { display: block; margin: 0; }
+  .hrow2 .name { font-size: 12px; -webkit-line-clamp: 1; }
+  .hrow2 .heart, .hrow2 .shopname, .hrow2 .left, .hrow2 .promo, .hrow2 .rate { display: none; }
+  .sim { margin-top: 18px; }
+  .askseller { width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; }
+  .promobox { display: flex; gap: 8px; margin-top: 6px; }
+  .promobox input { text-transform: uppercase; }
+  .promook { color: #1f8a4c; font-size: 13px; font-weight: 700; margin-top: 6px; }
+  .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: #1d1a1c; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 20; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div style="flex:1;min-width:0"><div class="shop" id="shop">Do'kon</div><div class="sub" id="sub">Kiyim va aksessuarlar</div></div>
+    <button class="hbtn" id="bLang" title="Til" style="font-size:12px;font-weight:800">RU</button>
+    <button class="hbtn" id="bShops" title="Do'konlar">🏪</button>
+    <button class="hbtn" id="bFav" title="Sevimlilar">❤️<span class="cnt" id="favCnt" hidden></span></button>
+    <button class="hbtn" id="bOrders" title="Buyurtmalarim">📦</button>
+  </div>
+</header>
+<div class="search">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="q" type="search" placeholder="Qidirish…" style="padding-right:96px">
+  <button id="bAsk" class="askbtn">🤖 Yordamchi</button>
+</div>
+<div class="wrap">
+  <div class="bar">
+    <div class="chips" id="chips"></div>
+    <div class="sortbox">
+      <button class="sortbtn" id="sortBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span id="sortLbl"></span></button>
+      <div class="sortmenu" id="sorts" hidden></div>
+    </div>
+  </div>
+  <button class="refban" id="refban" hidden><span class="ic">🎁</span><span style="flex:1"><b>Do'stingizni taklif qiling</b><br><span style="font-size:12px" id="refbanTxt"></span></span><span>›</span></button>
+  <div id="dealBox"></div>
+  <div id="recentBox"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>Hozircha mahsulot yo'q</div>
+  <div class="foot"><button onclick="openPage('oferta')">Oferta</button>·<button onclick="openPage('qaytarish')">Qaytarish</button>·<button onclick="openPage('policy')">Maxfiylik</button></div>
+</div>
+
+<div class="sheet-bg" id="bg"></div>
+<div class="sheet" id="sheet"><div class="inner" id="sheetInner"></div></div>
+<button class="fab" id="fab"></button>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+const $ = (id) => document.getElementById(id);
+const money = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let INFO = {}, PRODUCTS = [], SHOPS = [], ME = { fav: [], follow: [], orders: [], bought: [], reviewed: [] }, PROMO = null, cat = 'all', sort = 'new', cart = [], view = null, pickSize = '';
+try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch { cart = []; }
+const saveCart = () => { try { localStorage.setItem('cart', JSON.stringify(cart)); } catch {} };
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 1800); }
+function haptic() { try { tg?.HapticFeedback?.impactOccurred('light'); } catch {} }
+async function api(path, body) {
+  const r = await fetch('api/' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-init-data': tg?.initData || '' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ ok: false, error: 'Server javob bermadi' }));
+  if (j.ok === false) throw new Error(j.error || 'Xato');
+  return j;
+}
+const isFav = (id) => ME.fav.includes(id);
+const pct = (p) => p.oldPrice ? Math.round((1 - p.price / p.oldPrice) * 100) : 0;
+const initials = (s) => String(s || '?').trim().slice(0, 1).toUpperCase();
+const av = (name, logo) => logo ? `<img class="avimg" src="${esc(logo)}" alt="">` : esc(initials(name));
+
+async function load() {
+  const [info, prods, shops] = await Promise.all([fetch('api/info').then((r) => r.json()), fetch('api/products').then((r) => r.json()), fetch('api/shops').then((r) => r.json()).catch(() => [])]);
+  INFO = info; PRODUCTS = prods; SHOPS = shops;
+  $('shop').textContent = info.shop; document.title = info.shop;
+  if (SHOPS.length < 2) $('bShops').hidden = true; // bitta do'kon bo'lsa — ro'yxat kerak emas
+  cart = cart.filter((i) => PRODUCTS.some((p) => p.id === i.id));
+  renderChips(); renderSorts(); render(); updateFab();
+  const want = Number(new URLSearchParams(location.search).get('p'));
+  if (tg?.initData) api('me').then((m) => {
+    ME = m; if (!view) render(); updateFavCnt(); showRefBan();
+    if (want && view?.type === 'product' && view.id === want) { const p = PRODUCTS.find((x) => x.id === want); if (p) loadReviews(p, new URLSearchParams(location.search).get('rate') === '1'); }
+  }).catch(() => {});
+  if (want) openProduct(want);
+}
+function updateFavCnt() { const n = ME.fav.filter((id) => PRODUCTS.some((p) => p.id === id)).length; $('favCnt').hidden = !n; $('favCnt').textContent = n; }
+
+function renderChips() {
+  const used = INFO.cats.map((c, i) => ({ c, i, n: PRODUCTS.filter((p) => p.cat === i).length })).filter((x) => x.n);
+  $('chips').innerHTML = `<button class="chip ${cat === 'all' ? 'on' : ''}" data-c="all">Hammasi</button>` +
+    used.map((x) => `<button class="chip ${String(cat) === String(x.i) ? 'on' : ''}" data-c="${x.i}">${esc(x.c)}</button>`).join('');
+}
+const SORTS = [['new', '🆕 Yangi'], ['cheap', '⬇️ Arzonroq'], ['exp', '⬆️ Qimmatroq'], ['sale', '🔥 Chegirma']];
+function renderSorts() {
+  $('sorts').innerHTML = SORTS.filter(([k]) => k !== 'sale' || PRODUCTS.some((p) => p.oldPrice)).map(([k, l]) => `<button class="${sort === k ? 'on' : ''}" data-s="${k}"><span>${l}</span>${sort === k ? '<span>✓</span>' : ''}</button>`).join('');
+  $('sortLbl').textContent = (SORTS.find(([k]) => k === sort) || SORTS[0])[1];
+}
+$('sortBtn').onclick = (e) => { e.stopPropagation(); $('sorts').hidden = !$('sorts').hidden; };
+document.addEventListener('click', () => { $('sorts').hidden = true; });
+$('chips').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.c; renderChips(); render(); };
+$('sorts').onclick = (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; sort = b.dataset.s; $('sorts').hidden = true; renderSorts(); render(); };
+$('q').oninput = () => render();
+
+function sorted(list) {
+  if (sort === 'cheap') return list.slice().sort((a, b) => a.price - b.price);
+  if (sort === 'exp') return list.slice().sort((a, b) => b.price - a.price);
+  if (sort === 'sale') return list.filter((p) => p.oldPrice).sort((a, b) => pct(b) - pct(a));
+  return list.slice().sort((a, b) => (b.promo ? 1 : 0) - (a.promo ? 1 : 0)); // «Reklama» tarifidagilar boshida
+}
+const cardHtml = (p) => `
+  <div class="card" data-id="${p.id}">
+    <div class="ph ${p.img ? '' : 'none'}" ${p.img ? `style="background-image:url('${p.img}')"` : ''}>${p.img ? '' : '👗'}
+      ${p.oldPrice ? `<span class="badge">−${pct(p)}%</span>` : ''}${p.promo ? '<span class="promo">⭐ Tavsiya</span>' : ''}
+      ${p.dealUntil > Date.now() ? `<span class="dealtag">⏰ <span class="timer" data-until="${p.dealUntil}">${left(p.dealUntil)}</span></span>` : p.stock !== null && p.stock <= 5 ? `<span class="left">Faqat ${p.stock} ta qoldi</span>` : ''}
+      <button class="heart" data-fav="${p.id}">${isFav(p.id) ? '❤️' : '🤍'}</button>
+    </div>
+    <div class="body"><div class="price ${p.oldPrice ? 'sale' : ''}">${money(p.price)}${p.oldPrice ? `<span class="old">${money(p.oldPrice)}</span>` : ''}</div><div class="name">${esc(p.name)}</div>${rateHtml(p)}<div class="shopname">${esc(p.shop)}</div></div>
+  </div>`;
+const rateHtml = (p) => p.rating ? `<div class="rate"><b>★</b> ${p.rating.avg} <span>(${p.rating.n} baho)</span></div>` : '';
+// ⏰ aksiya taymeri: «5 soat 03:12» ko'rinishida, har soniyada yangilanadi
+function left(until) {
+  const s = Math.max(0, Math.floor((until - Date.now()) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  const t = [h, m, x].map((n) => String(n).padStart(2, '0')).join(':');
+  return d ? `${d} kun ${t}` : t;
+}
+setInterval(() => {
+  let ended = false;
+  document.querySelectorAll('[data-until]').forEach((el) => { const u = Number(el.dataset.until); el.textContent = left(u); if (u <= Date.now()) ended = true; });
+  if (ended) fetch('api/products').then((r) => r.json()).then((p) => { PRODUCTS = p; if (!view) render(); }).catch(() => {}); // aksiya tugadi — narx qaytadi
+}, 1000);
+// 👁 ko'rgan mahsulotlar (shu telefonda saqlanadi)
+let SEEN = []; try { SEEN = JSON.parse(localStorage.getItem('seen') || '[]'); } catch {}
+function markSeen(id) { SEEN = [id, ...SEEN.filter((x) => x !== id)].slice(0, 15); try { localStorage.setItem('seen', JSON.stringify(SEEN)); } catch {} }
+function render() {
+  const q = $('q').value.trim().toLowerCase(), home = cat === 'all' && !q;
+  const list = sorted(PRODUCTS.filter((p) => (cat === 'all' || String(p.cat) === String(cat)) && (!q || (p.name + ' ' + p.desc + ' ' + p.shop).toLowerCase().includes(q))));
+  $('empty').hidden = list.length > 0;
+  $('empty').textContent = PRODUCTS.length ? 'Hech narsa topilmadi' : "Hozircha mahsulot yo'q";
+  $('grid').innerHTML = list.map(cardHtml).join('');
+  // ⏰ kun mahsuloti — eng tez tugaydigan aksiya
+  const deal = home && PRODUCTS.filter((p) => p.dealUntil > Date.now()).sort((a, b) => a.dealUntil - b.dealUntil)[0];
+  $('dealBox').innerHTML = deal ? `<button class="deal" data-open="${deal.id}"><span class="dph" ${deal.img ? `style="background-image:url('${deal.img}')"` : ''}>${deal.img ? '' : '👗'}</span>
+    <span style="flex:1;min-width:0"><span class="dt">⏰ KUN MAHSULOTI · −${pct(deal)}%</span><div class="dn">${esc(deal.name)}</div><div class="dp">${money(deal.price)}<s>${money(deal.oldPrice)}</s></div>
+    <span class="clock">Tugashiga: <span class="timer" data-until="${deal.dealUntil}">${left(deal.dealUntil)}</span></span></span></button>` : '';
+  const seen = home ? SEEN.map((id) => PRODUCTS.find((p) => p.id === id)).filter(Boolean) : [];
+  $('recentBox').innerHTML = seen.length ? `<div class="recent"><h3>👁 Siz ko'rganlar</h3><div class="hrow2">${seen.map(cardHtml).join('')}</div></div>` : '';
+}
+document.addEventListener('click', (e) => { const d = e.target.closest('[data-open]'); if (d) openProduct(Number(d.dataset.open)); });
+// 🧩 o'xshash mahsulotlar: bir bo'lim, nomdagi umumiy so'zlar, yaqin narx
+const stemW = (s) => String(s).toLowerCase().split(/[^a-zа-яё0-9ʻ'`‘]+/i).filter((w) => w.length > 2).map((w) => w.slice(0, 5));
+function similar(p) {
+  const w = new Set(stemW(p.name + ' ' + p.desc));
+  return PRODUCTS.filter((x) => x.id !== p.id).map((x) => {
+    let s = x.cat === p.cat ? 2 : 0;
+    for (const t of new Set(stemW(x.name + ' ' + x.desc))) if (w.has(t)) s += 3;
+    if (Math.abs(x.price - p.price) <= p.price * 0.4) s += 1;
+    return [s, x];
+  }).filter(([s]) => s >= 3).sort((a, b) => b[0] - a[0]).slice(0, 8).map(([, x]) => x);
+}
+// kartochka va yurakcha bosilishi (bosh sahifada ham, oynalarda ham)
+document.addEventListener('click', (e) => {
+  const h = e.target.closest('[data-fav]');
+  if (h) { e.stopPropagation(); return toggleFav(Number(h.dataset.fav)); }
+  const c = e.target.closest('.card[data-id]');
+  if (c) openProduct(Number(c.dataset.id));
+});
+async function toggleFav(id) {
+  if (!tg?.initData) return toast('Sahifani Telegram ichida oching');
+  haptic();
+  const on = !isFav(id);
+  ME.fav = on ? [...ME.fav, id] : ME.fav.filter((x) => x !== id);
+  document.querySelectorAll(`[data-fav="${id}"]`).forEach((b) => b.textContent = on ? '❤️' : '🤍');
+  updateFavCnt(); toast(on ? "Sevimlilarga qo'shildi ❤️" : 'Sevimlilardan olindi');
+  try { await api('fav', { id }); } catch (e) { toast(e.message); }
+}
+
+function openSheet(html) { $('sheetInner').innerHTML = html; $('sheet').classList.add('open'); $('bg').classList.add('open'); $('sheet').scrollTop = 0; tg?.BackButton.show(); }
+function closeSheet() { $('sheet').classList.remove('open'); $('bg').classList.remove('open'); view = null; updateFab(); tg?.BackButton.hide(); render(); }
+$('bg').onclick = closeSheet;
+tg?.BackButton.onClick(closeSheet);
+
+function openProduct(id) {
+  const p = PRODUCTS.find((x) => x.id === id); if (!p) return;
+  view = { type: 'product', id }; pickSize = p.sizes.length === 1 ? p.sizes[0] : '';
+  const shop = SHOPS.find((s) => s.id === p.shopId);
+  openSheet(`
+    <div style="position:relative">
+      ${p.imgs.length ? `<div class="gal" id="gal">${p.imgs.map((u) => `<div class="big" style="background-image:url('${u}')"></div>`).join('')}</div>${p.imgs.length > 1 ? `<div class="dots" id="dots">${p.imgs.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : ''}
+      <button class="pheart" data-fav="${p.id}">${isFav(p.id) ? '❤️' : '🤍'}</button>
+      <button class="close" onclick="closeSheet()">×</button>
+    </div>
+    <h2>${esc(p.name)}</h2>
+    <div class="price ${p.oldPrice ? 'sale' : ''}" style="font-size:21px">${money(p.price)}${p.oldPrice ? `<span class="old" style="font-size:14px">${money(p.oldPrice)}</span> <span class="badge" style="position:static;font-size:12px">−${pct(p)}%</span>` : ''}</div>
+    ${p.rating ? `<div class="rate" style="font-size:14px;margin-top:4px;cursor:pointer" onclick="$('revs').scrollIntoView({behavior:'smooth'})"><b>★</b> ${p.rating.avg} <span>· ${p.rating.n} baho</span></div>` : ''}
+    ${p.dealUntil > Date.now() ? `<div class="dealnote">⏰ Aksiya tugashiga: <span class="timer" data-until="${p.dealUntil}">${left(p.dealUntil)}</span></div>` : ''}
+    ${p.stock !== null && p.stock <= 5 ? `<div class="note">⏳ Faqat ${p.stock} ta qoldi</div>` : ''}
+    ${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}
+    ${p.sizes.length ? `<label class="f">O'lchamni tanlang</label><div class="sizes" id="sizes">${p.sizes.map((s) => `<button class="size ${s === pickSize ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
+    <button class="shoplink" onclick="openShop('${esc(p.shopId)}')"><span class="av">${av(p.shop, p.logo)}</span><span style="flex:1"><b>${esc(p.shop)}</b><br><span class="shopname">${shop ? `${shop.count} ta mahsulot · do'konni ko'rish` : "Do'konni ko'rish"}</span></span><span>›</span></button>
+    <button class="askseller" onclick="askSeller(${p.id})">💬 Sotuvchiga savol berish</button>
+    <div class="revs" id="revs"></div>
+    ${(() => { const s = similar(p); return s.length ? `<div class="sim"><h3>🧩 O'xshash mahsulotlar</h3><div class="hrow2">${s.map(cardHtml).join('')}</div></div>` : ''; })()}`);
+  markSeen(id); loadReviews(p, false);
+  const g = $('gal'), d = $('dots');
+  if (g && d) g.onscroll = () => { const i = Math.round(g.scrollLeft / g.clientWidth); d.querySelectorAll('i').forEach((x, n) => x.classList.toggle('on', n === i)); };
+  const sz = $('sizes');
+  if (sz) sz.onclick = (e) => { const b = e.target.closest('.size'); if (!b) return; pickSize = b.dataset.s; sz.querySelectorAll('.size').forEach((x) => x.classList.toggle('on', x === b)); haptic(); };
+  updateFab();
+}
+
+// ⭐ sharhlar + baho qo'yish (faqat olgan xaridor)
+async function loadReviews(p, focus) {
+  let r = { items: [] };
+  try { r = await fetch('api/reviews?p=' + p.id).then((x) => x.json()); } catch {}
+  const box = $('revs'); if (!box || view?.id !== p.id) return;
+  const can = (ME.bought || []).includes(p.id), mine = (ME.reviewed || []).includes(p.id);
+  box.innerHTML = `<h3>⭐ Baholar${r.rating ? ` · ${r.rating.avg} (${r.rating.n})` : ''}</h3>` +
+    (can ? `<div class="rev" id="rform"><b>${mine ? 'Bahoingizni o\'zgartirish' : 'Mahsulotga baho bering'}</b>
+      <div class="starpick" id="spick">${[1, 2, 3, 4, 5].map((n) => `<button data-n="${n}">★</button>`).join('')}</div>
+      <textarea id="rtext" rows="2" placeholder="Fikringiz (ixtiyoriy)"></textarea>
+      <button class="follow" id="rsend" style="width:100%;margin-top:8px">Yuborish</button></div>` : '') +
+    (r.items.length ? r.items.map((x) => `<div class="rev"><span class="st">${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)}</span> <b>${esc(x.name)}</b> <span class="shopname">${new Date(x.at).toLocaleDateString('ru-RU')}</span>${x.text ? `<div style="margin-top:4px">${esc(x.text)}</div>` : ''}</div>`).join('')
+      : `<div class="shopname">Hali baho yo'q.${can ? '' : ' Baho mahsulotni olgan xaridorlar tomonidan qo\'yiladi.'}</div>`);
+  if (!can) return;
+  let stars = 0;
+  const pick = $('spick');
+  pick.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; stars = Number(b.dataset.n); pick.querySelectorAll('button').forEach((x) => x.classList.toggle('on', Number(x.dataset.n) <= stars)); haptic(); };
+  $('rsend').onclick = async () => {
+    if (!stars) return toast('Yulduzchani tanlang');
+    try {
+      const res = await api('review', { id: p.id, stars, text: $('rtext').value });
+      p.rating = res.rating; if (!ME.reviewed.includes(p.id)) ME.reviewed.push(p.id);
+      tg?.HapticFeedback?.notificationOccurred('success'); toast('Rahmat! Bahoingiz qabul qilindi ⭐'); loadReviews(p);
+    } catch (e) { toast(e.message); }
+  };
+  if (focus) { setTimeout(() => $('rform')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
+}
+// 💬 sotuvchiga savol — javob botga keladi
+function askSeller(id) {
+  if (!tg?.initData) return toast('Sahifani Telegram ichida oching');
+  const p = PRODUCTS.find((x) => x.id === id), back = id;
+  view = { type: 'ask-seller', id };
+  openSheet(`<button class="close flat" onclick="openProduct(${back})">‹</button><h2 style="margin-top:0">💬 Sotuvchiga savol</h2>
+    <div class="shopname" style="font-size:13px">${esc(p.name)} · 🏪 ${esc(p.shop)}</div>
+    <textarea id="qtext" rows="4" style="margin-top:12px" placeholder="Masalan: Bo'yim 170, qaysi o'lcham to'g'ri keladi?"></textarea>
+    <div class="chips" style="flex-wrap:wrap;padding-top:8px">${["Qaysi o'lcham to'g'ri keladi?", 'Boshqa rangi bormi?', 'Qachon yetkazib berasiz?', 'Mato tarkibi qanday?'].map((x) => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <button class="follow" id="qsend" style="width:100%;margin-top:12px">Yuborish</button>
+    <p class="shopname">Javob shu botga xabar bo'lib keladi.</p>`);
+  $('sheetInner').querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { $('qtext').value = b.dataset.q; });
+  $('qsend').onclick = async () => {
+    const text = $('qtext').value.trim(); if (text.length < 3) return toast('Savolingizni yozing');
+    try { await api('ask', { id, text }); tg?.HapticFeedback?.notificationOccurred('success'); toast('Savol yuborildi ✓ Javob botga keladi'); openProduct(id); } catch (e) { toast(e.message); }
+  };
+  updateFab();
+}
+
+function openShop(id) {
+  const s = SHOPS.find((x) => x.id === id) || { id, name: PRODUCTS.find((p) => p.shopId === id)?.shop || "Do'kon", count: 0, followers: 0, about: '' };
+  const list = PRODUCTS.filter((p) => p.shopId === id);
+  const on = ME.follow.includes(id);
+  view = { type: 'shop', id };
+  openSheet(`
+    <button class="close flat" onclick="closeSheet()">×</button>
+    <div class="shophead"><span class="av">${av(s.name, s.logo)}</span><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(s.name)}</h2><div class="shopname" style="font-size:13px">${list.length} ta mahsulot · <span id="folN">${s.followers}</span> kuzatuvchi${s.about ? '<br>' + esc(s.about) : ''}</div></div></div>
+    <button class="follow ${on ? 'on' : ''}" id="folBtn" style="width:100%">${on ? '✓ Kuzatyapsiz' : '+ Kuzatish — yangi mahsulotlardan xabar olaman'}</button>
+    <div class="grid" style="margin-top:14px">${list.map(cardHtml).join('')}</div>`);
+  $('folBtn').onclick = async () => {
+    if (!tg?.initData) return toast('Sahifani Telegram ichida oching');
+    try {
+      const r = await api('follow', { shop: id }); haptic();
+      ME.follow = r.on ? [...ME.follow, id] : ME.follow.filter((x) => x !== id);
+      s.followers += r.on ? 1 : -1; $('folN').textContent = s.followers;
+      $('folBtn').classList.toggle('on', r.on); $('folBtn').textContent = r.on ? '✓ Kuzatyapsiz' : "+ Kuzatish — yangi mahsulotlardan xabar olaman";
+      toast(r.on ? "Kuzatyapsiz — yangi mahsulot chiqsa, botga xabar keladi" : 'Kuzatish bekor qilindi');
+    } catch (e) { toast(e.message); }
+  };
+  updateFab();
+}
+
+function openShops() {
+  view = { type: 'shops' };
+  openSheet(`<button class="close flat" onclick="closeSheet()">×</button><h2 style="margin-top:0">🏪 Do'konlar</h2>` +
+    SHOPS.slice().sort((a, b) => b.count - a.count).map((s) => `<button class="shoprow" onclick="openShop('${esc(s.id)}')"><span class="shoplink" style="all:unset"><span class="av" style="width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden">${av(s.name, s.logo)}</span></span><span style="flex:1"><b>${esc(s.name)}</b>${ME.follow.includes(s.id) ? ' <span class="shopname">✓ kuzatyapsiz</span>' : ''}<br><span class="shopname">${s.count} ta mahsulot · ${s.followers} kuzatuvchi</span></span><span>›</span></button>`).join(''));
+  updateFab();
+}
+
+function openFavs() {
+  view = { type: 'favs' };
+  const list = PRODUCTS.filter((p) => isFav(p.id));
+  openSheet(`<button class="close flat" onclick="closeSheet()">×</button><h2 style="margin-top:0">❤️ Sevimlilar</h2>` +
+    (list.length ? `<div class="grid">${list.map(cardHtml).join('')}</div>` : `<div class="empty">Hali sevimli yo'q.<br>Mahsulotdagi 🤍 belgisini bosing.</div>`));
+  updateFab();
+}
+
+const OST = { yangi: 0, tasdiqlandi: 1, yuborildi: 2 };
+async function openOrders() {
+  if (!tg?.initData) return toast('Sahifani Telegram ichida oching');
+  view = { type: 'orders' };
+  openSheet(`<button class="close flat" onclick="closeSheet()">×</button><h2 style="margin-top:0">📦 Buyurtmalarim</h2><div class="empty" style="padding:30px">Yuklanmoqda…</div>`);
+  try { ME = { ...ME, ...(await api('me')) }; } catch (e) { return toast(e.message); }
+  if (view?.type !== 'orders') return;
+  $('sheetInner').innerHTML = `<button class="close flat" onclick="closeSheet()">×</button><h2 style="margin-top:0">📦 Buyurtmalarim</h2>` + (ME.orders.length ? ME.orders.map((o) => {
+    const bad = o.status === 'bekor', st = OST[o.status] ?? 0;
+    return `<div class="ord">
+      <div class="top"><b>#${o.id} · ${money(o.total)}</b><span class="shopname">${new Date(o.at).toLocaleDateString('uz-UZ')}</span></div>
+      <div class="shopname">🏪 ${esc(o.shop)}</div>
+      <div style="font-size:13px;margin-top:6px">${o.items.map((i) => `• ${esc(i.name)}${i.size ? ` (${esc(i.size)})` : ''} × ${i.qty}`).join('<br>')}</div>
+      ${bad ? `<div class="steps bad"><i></i><i></i><i></i></div><div class="slabels"><span>✖ Bekor qilingan</span></div>`
+        : `<div class="steps">${[0, 1, 2].map((n) => `<i class="${n <= st ? 'on' : ''}"></i>`).join('')}</div><div class="slabels"><span>${st === 0 ? '<b>Qabul qilindi</b>' : 'Qabul qilindi'}</span><span>${st === 1 ? '<b>Tasdiqlandi</b>' : 'Tasdiqlandi'}</span><span>${st === 2 ? '<b>Yuborildi 🚚</b>' : 'Yuborildi'}</span></div>`}
+      ${o.prepay && !bad ? `<div class="paystat ${o.pay}">${{ kutilmoqda: "💳 Oldindan to'lov kutilmoqda", chek: "🧾 Chek tekshirilmoqda", tolandi: "✅ To'langan", rad: "❌ To'lov topilmadi — chekni qayta yuboring" }[o.pay] || ''} · ${money(o.prepay)}${o.card ? `<br>Karta: <b>${esc(o.card)}</b> — chekni botga yuboring` : ''}</div>` : ''}
+      ${o.status === 'yangi' ? `<button class="btn" data-cancel="${o.id}">✖ Bekor qilish</button>` : ''}
+    </div>`; }).join('') : `<div class="empty">Hali buyurtma yo'q</div>`);
+  $('sheetInner').querySelectorAll('[data-cancel]').forEach((b) => b.onclick = async () => {
+    if (!confirm(`#${b.dataset.cancel} buyurtma bekor qilinsinmi?`)) return;
+    try { await api('cancel', { id: Number(b.dataset.cancel) }); toast('Bekor qilindi'); openOrders(); } catch (e) { toast(e.message); }
+  });
+  updateFab();
+}
+function showRefBan() {
+  if (!ME.ref?.link || !INFO.refPercent) return;
+  $('refban').hidden = false;
+  $('refbanTxt').textContent = `Ularning har xaridi uchun ${INFO.refPercent}% bonus sizga` + (ME.ref.balance ? ` · bonusingiz: ${money(ME.ref.balance)}` : '');
+}
+$('refban').onclick = () => {
+  const r = ME.ref; view = { type: 'ref' };
+  const share = `https://t.me/share/url?url=${encodeURIComponent(r.link)}&text=${encodeURIComponent(`${INFO.shop} — kiyimlar do'koni. Menga yoqdi, sen ham ko'r!`)}`;
+  openSheet(`<button class="close flat" onclick="closeSheet()">×</button><h2 style="margin-top:0">🎁 Do'st taklif qilish</h2>
+    <p class="desc" style="color:var(--text)">Havolangizni do'stlaringizga yuboring. Do'stingiz shu havola orqali kirib xarid qilsa, har xaridining <b>${INFO.refPercent}%</b> sizga bonus bo'ladi.</p>
+    <div class="reflink" id="rl">${esc(r.link)}</div>
+    <div style="display:flex;gap:8px"><button class="follow" style="flex:1" id="rShare">📤 Do'stlarga yuborish</button><button class="follow on" id="rCopy">📋 Nusxa</button></div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:16px">
+      <div class="ord" style="text-align:center"><b style="font-size:20px">${r.friends}</b><div class="shopname">do'st</div></div>
+      <div class="ord" style="text-align:center"><b>${money(r.earned)}</b><div class="shopname">jami bonus</div></div>
+      <div class="ord" style="text-align:center"><b>${money(r.balance)}</b><div class="shopname">to'lanmagan</div></div>
+    </div>
+    <p class="shopname">Bonus buyurtma yetkazilgach hisoblanadi. To'lov uchun admin siz bilan bog'lanadi.</p>`);
+  $('rShare').onclick = () => tg?.openTelegramLink ? tg.openTelegramLink(share) : window.open(share);
+  $('rCopy').onclick = async () => { try { await navigator.clipboard.writeText(r.link); toast("Nusxa olindi ✓"); } catch { toast('Havolani bosib turib nusxa oling'); } };
+  updateFab();
+};
+function openPage(n) {
+  const text = n === 'policy' ? INFO.policy : INFO[n];
+  if (!text) return;
+  const back = view; view = { type: 'page' };
+  $('sheet').classList.contains('open') && back?.type === 'cart'
+    ? (document.getElementById('policy').style.display = 'block', document.getElementById('policy').textContent = text)
+    : openSheet(`<button class="close flat" onclick="closeSheet()">×</button><div class="pagetext">${esc(text)}</div>`);
+  if (back?.type === 'cart') view = back;
+  updateFab();
+}
+// ---- 🤖 yordamchi: oddiy so'z bilan qidiruv («200 ming so'mgacha qora palto») ----
+const ASK_EX = ["200 ming so'mgacha qora palto", "qizil ko'ylak M o'lcham", "erkaklar kurtkasi 500 minggacha", "черное платье до 300 тысяч"];
+function openAsk() {
+  view = { type: 'ask' };
+  openSheet(`<button class="close flat" onclick="closeSheet()">×</button><h2 style="margin-top:0">🤖 Yordamchi</h2>
+    <div class="bubble">Nima qidiryapsiz? Oddiy so'z bilan yozing: rang, o'lcham, narx — men topaman.</div>
+    <div class="chips" style="flex-wrap:wrap;padding-top:4px">${ASK_EX.map((x) => `<button class="chip" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <div id="askLog"></div>
+    <div style="display:flex;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:10px 0"><input id="askQ" placeholder="Masalan: qora palto 400 minggacha" enterkeyhint="search"><button class="follow" id="askGo">➤</button></div>`);
+  const go = async (text) => {
+    text = (text ?? $('askQ').value).trim(); if (text.length < 2) return;
+    $('askQ').value = ''; $('askQ').blur();
+    const log = $('askLog');
+    log.insertAdjacentHTML('beforeend', `<div class="bubble me">${esc(text)}</div><div class="bubble" id="askWait">…</div>`);
+    try {
+      const r = await fetch('api/assist?q=' + encodeURIComponent(text)).then((x) => x.json());
+      for (const p of r.items) if (!PRODUCTS.some((x) => x.id === p.id)) PRODUCTS.push(p);
+      $('askWait').outerHTML = `<div class="bubble">${esc(r.say)}</div>` + (r.items.length ? `<div class="grid">${r.items.slice(0, 12).map(cardHtml).join('')}</div>` : '');
+    } catch { $('askWait').outerHTML = `<div class="bubble">Xatolik. Qayta urinib ko'ring.</div>`; }
+    haptic();
+  };
+  $('askGo').onclick = () => go();
+  $('askQ').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  $('sheetInner').querySelectorAll('[data-ex]').forEach((b) => b.onclick = () => go(b.dataset.ex));
+  updateFab();
+}
+$('bAsk').onclick = openAsk;
+
+// ---- 🇷🇺 rus tili: sahifadagi o'zbekcha matnlar avtomatik almashtiriladi ----
+const RU = {
+  "Kiyim va aksessuarlar": "Одежда и аксессуары", "Qidirish…": "Поиск…", "Hammasi": "Все", "📦 Boshqa": "📦 Другое", "🆕 Yangi": "🆕 Новые", "⬇️ Arzonroq": "⬇️ Дешевле", "⬆️ Qimmatroq": "⬆️ Дороже", "🔥 Chegirma": "🔥 Скидки",
+  "Do'stingizni taklif qiling": "Пригласите друга", "Ularning har xaridi uchun": "С каждой их покупки", "bonus sizga": "бонус вам", "bonusingiz": "ваш бонус",
+  "Hozircha mahsulot yo'q": "Пока нет товаров", "Hech narsa topilmadi": "Ничего не найдено", "Oferta": "Оферта", "Qaytarish": "Возврат", "Maxfiylik": "Конфиденциальность",
+  "⭐ Tavsiya": "⭐ Рекомендуем", "⏳ Faqat": "⏳ Осталось", "Faqat": "Осталось", "ta qoldi": "шт.", "ta qolgan": "шт. осталось", "O'lchamni tanlang": "Выберите размер", "ta mahsulot": "товаров",
+  "do'konni ko'rish": "смотреть магазин", "Do'konni ko'rish": "Смотреть магазин", "kuzatuvchi": "подписчиков", "+ Kuzatish — yangi mahsulotlardan xabar olaman": "+ Подписаться на новинки", "✓ Kuzatyapsiz": "✓ Вы подписаны", "✓ kuzatyapsiz": "✓ подписаны",
+  "🏪 Do'konlar": "🏪 Магазины", "❤️ Sevimlilar": "❤️ Избранное", "Hali sevimli yo'q.": "Пока пусто.", "Mahsulotdagi 🤍 belgisini bosing.": "Нажмите 🤍 на товаре.",
+  "📦 Buyurtmalarim": "📦 Мои заказы", "Buyurtmalarim": "Мои заказы", "Yuklanmoqda…": "Загрузка…", "Qabul qilindi": "Принят", "Tasdiqlandi": "Подтверждён", "Yuborildi 🚚": "Отправлен 🚚", "Yuborildi": "Отправлен",
+  "✖ Bekor qilingan": "✖ Отменён", "✖ Bekor qilish": "✖ Отменить", "Hali buyurtma yo'q": "Заказов пока нет", "Savat bo'sh": "Корзина пуста", "🛒 Savat": "🛒 Корзина", "Savat": "Корзина", "Jami": "Итого",
+  "Ismingiz": "Ваше имя", "Telefon raqam": "Телефон", "Viloyat": "Область", "Manzil (tuman, ko'cha, uy, pochta indeksi)": "Адрес (район, улица, дом, индекс)", "va maxfiylik qoidalariga roziman.": "и политику конфиденциальности принимаю.", "O'qish": "Читать",
+  "📱 Raqamni Telegram orqali yuborish": "📱 Отправить номер через Telegram", "Raqam faqat Telegram orqali olinadi — boshqa raqam yozib bo'lmaydi.": "Номер берётся только из Telegram.", "✔ Telegram orqali tasdiqlangan": "✔ Подтверждён через Telegram",
+  "Savatga qo'shish": "В корзину", "Buyurtma berish": "Оформить заказ", "Buyurtma qabul qilindi": "Заказ принят", "Holatini «📦 Buyurtmalarim» da kuzating.": "Следите за статусом в «📦 Мои заказы».",
+  "Savatga qo'shildi ✓": "Добавлено в корзину ✓", "Avval o'lchamni tanlang": "Сначала выберите размер", "Sevimlilarga qo'shildi ❤️": "Добавлено в избранное ❤️", "Sevimlilardan olindi": "Удалено из избранного",
+  "Manzilni to'liqroq yozing": "Укажите адрес полнее", "Oferta va maxfiylik qoidalariga rozilik kerak": "Нужно согласие с офертой", "Sahifani Telegram ichida oching": "Откройте страницу в Telegram", "Yuborilmoqda…": "Отправка…",
+  "Avval raqamingizni tasdiqlang": "Сначала подтвердите номер", "Telefon raqamni to‘g‘ri yozing": "Введите правильный номер телефона", "Raqam tasdiqlandi ✓": "Номер подтверждён ✓", "Tekshirilmoqda…": "Проверка…",
+  "🎁 Do'st taklif qilish": "🎁 Пригласить друга", "📤 Do'stlarga yuborish": "📤 Отправить друзьям", "📋 Nusxa": "📋 Копировать", "jami bonus": "всего бонус", "to'lanmagan": "не выплачено",
+  "🤖 Yordamchi": "🤖 Помощник", "Nima qidiryapsiz? Oddiy so'z bilan yozing: rang, o'lcham, narx — men topaman.": "Что ищете? Напишите просто: цвет, размер, цена — я найду.", "Masalan: qora palto 400 minggacha": "Например: чёрное пальто до 400 тысяч",
+  "👁 Siz ko'rganlar": "👁 Вы смотрели", "🧩 O'xshash mahsulotlar": "🧩 Похожие товары", "💬 Sotuvchiga savol berish": "💬 Задать вопрос продавцу", "💬 Sotuvchiga savol": "💬 Вопрос продавцу",
+  "⏰ KUN MAHSULOTI": "⏰ ТОВАР ДНЯ", "Tugashiga:": "До конца:", "⏰ Aksiya tugashiga:": "⏰ До конца акции:", "⭐ Baholar": "⭐ Отзывы", "Mahsulotga baho bering": "Оцените товар", "Bahoingizni o'zgartirish": "Изменить оценку",
+  "Fikringiz (ixtiyoriy)": "Ваш отзыв (необязательно)", "Hali baho yo'q.": "Пока нет отзывов.", "Baho mahsulotni olgan xaridorlar tomonidan qo'yiladi.": "Оценки ставят покупатели этого товара.", " baho)": " отзывов)", " baho": " отзывов",
+  "Promokod": "Промокод", "Qo'llash": "Применить", "olib tashlash": "убрать", "tovarlariga": "на товары", "Javob shu botga xabar bo'lib keladi.": "Ответ придёт в этот бот.", "Savolingizni yozing": "Напишите вопрос",
+  "Qaysi o'lcham to'g'ri keladi?": "Какой размер подойдёт?", "Boshqa rangi bormi?": "Есть другой цвет?", "Qachon yetkazib berasiz?": "Когда доставите?", "Mato tarkibi qanday?": "Какой состав ткани?", "Yuborish": "Отправить",
+  "To'lov va yetkazish tafsilotlarini operator siz bilan kelishadi.": "Детали оплаты и доставки оператор согласует с вами.", "To‘lov va yetkazish tafsilotlarini sotuvchi siz bilan kelishadi.": "Детали оплаты и доставки продавец согласует с вами.",
+  "so'm": "сум",
+};
+const RU_KEYS = Object.keys(RU).sort((a, b) => b.length - a.length);
+let LANG = localStorage.getItem('lang') || (tg?.initDataUnsafe?.user?.language_code === 'ru' ? 'ru' : 'uz');
+const ru = (s) => { for (const k of RU_KEYS) if (s.includes(k)) s = s.split(k).join(RU[k]); return s; };
+function translate(root) {
+  if (LANG !== 'ru') return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const v = ru(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  (root.querySelectorAll ? root : document).querySelectorAll('[placeholder]').forEach((el) => { const v = ru(el.placeholder); if (v !== el.placeholder) el.placeholder = v; });
+}
+if (LANG === 'ru') {
+  document.documentElement.lang = 'ru';
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) translate(n.nodeType === 3 ? n.parentNode : n); if (ms.some((m) => m.type === 'characterData')) translate(document.body); })
+    .observe(document.body, { childList: true, subtree: true });
+  translate(document.body);
+}
+$('bLang').textContent = LANG === 'ru' ? 'UZ' : 'RU';
+$('bLang').onclick = () => { localStorage.setItem('lang', LANG === 'ru' ? 'uz' : 'ru'); location.reload(); };
+
+$('bShops').onclick = openShops; $('bFav').onclick = openFavs; $('bOrders').onclick = openOrders;
+
+function addToCart() {
+  const p = PRODUCTS.find((x) => x.id === view.id);
+  if (p.sizes.length && !pickSize) { toast("Avval o'lchamni tanlang"); return; }
+  const inCart = cart.filter((i) => i.id === p.id).reduce((s, i) => s + i.qty, 0);
+  if (p.stock !== null && inCart >= p.stock) { toast(`Faqat ${p.stock} ta qolgan`); return; }
+  const ex = cart.find((i) => i.id === p.id && i.size === pickSize);
+  if (ex) ex.qty++; else cart.push({ id: p.id, size: pickSize, qty: 1 });
+  saveCart(); haptic(); toast("Savatga qo'shildi ✓"); closeSheet();
+}
+
+const cartTotal = () => cart.reduce((s, i) => s + (PRODUCTS.find((p) => p.id === i.id)?.price || 0) * i.qty, 0);
+// 🎟 promokod chegirmasi — faqat kod egasi bo'lgan do'kon tovarlariga
+const promoDisc = () => !PROMO ? 0 : Math.round(cart.reduce((s, i) => { const p = PRODUCTS.find((x) => x.id === i.id); return s + (p && p.shopId === PROMO.owner ? p.price * i.qty : 0); }, 0) * PROMO.percent / 100);
+const cartPay = () => cartTotal() - promoDisc();
+function renderPromo() {
+  const box = $('promoBox'); if (!box) return;
+  const d = promoDisc();
+  box.innerHTML = PROMO
+    ? `<div class="promook">🎟 ${esc(PROMO.code)}: −${PROMO.percent}% «${esc(PROMO.shop)}» tovarlariga${d ? ` · −${money(d)}` : ' — savatda bu do\'kon tovari yo\'q'} <button class="link" id="prX" style="font-size:12px;margin-left:6px">olib tashlash</button></div>`
+    : `<div class="promobox"><input id="prCode" placeholder="Promokod" maxlength="20"><button class="follow on" id="prGo">Qo'llash</button></div>`;
+  const t = $('cartTotal'); if (t) t.innerHTML = d ? `<s style="font-weight:400;color:var(--hint);font-size:14px">${money(cartTotal())}</s> ${money(cartPay())}` : money(cartTotal());
+  if ($('prX')) $('prX').onclick = () => { PROMO = null; renderPromo(); updateFab(); };
+  if ($('prGo')) $('prGo').onclick = async () => {
+    if (!tg?.initData) return toast('Sahifani Telegram ichida oching');
+    try { PROMO = await api('promo', { code: $('prCode').value }); haptic(); toast('Promokod qo\'llandi ✓'); } catch (e) { toast(e.message); }
+    renderPromo(); updateFab();
+  };
+}
+const cartCount = () => cart.reduce((s, i) => s + i.qty, 0);
+
+function openCart() {
+  view = { type: 'cart' };
+  if (!cart.length) { openSheet(`<button class="close flat" onclick="closeSheet()">×</button><div class="empty">Savat bo'sh</div>`); updateFab(); return; }
+  openSheet(`
+    <h2 style="margin-top:0">Savat</h2>
+    ${cart.map((i, n) => { const p = PRODUCTS.find((x) => x.id === i.id); return `
+      <div class="row">
+        <div class="thumb" ${p.img ? `style="background-image:url('${p.img}')"` : ''}></div>
+        <div class="info"><div class="name">${esc(p.name)}${i.size ? ` · ${esc(i.size)}` : ''}</div><div class="price">${money(p.price * i.qty)}</div></div>
+        <div class="qty"><button data-n="${n}" data-op="-">−</button><b>${i.qty}</b><button data-n="${n}" data-op="+">+</button></div>
+      </div>`; }).join('')}
+    <div id="promoBox"></div>
+    <div class="total"><span>Jami</span><span id="cartTotal">${money(cartTotal())}</span></div>
+    <label class="f">Ismingiz</label><input id="fName" value="${esc([tg?.initDataUnsafe?.user?.first_name, tg?.initDataUnsafe?.user?.last_name].filter(Boolean).join(' '))}">
+    <label class="f">Telefon raqam</label><div id="phoneBox"></div>
+    <label class="f">Viloyat</label><select id="fRegion">${INFO.regions.map((r) => `<option>${esc(r)}</option>`).join('')}</select>
+    <label class="f">Manzil (tuman, ko'cha, uy, pochta indeksi)</label><textarea id="fAddr" rows="2"></textarea>
+    <div class="consent"><input type="checkbox" id="fOk"><span><span class="link" onclick="openPage('oferta')">Oferta</span> va maxfiylik qoidalariga roziman. <span class="link" onclick="$('policy').style.display='block'">O'qish</span></span></div>
+    <div class="policy" id="policy">${esc(INFO.policy)}</div>
+    <p class="desc" style="font-size:12px;margin-top:12px">${INFO.prepay ? `💳 Buyurtmadan so'ng ${INFO.prepay === 100 ? "to'liq summa" : `summaning ${INFO.prepay}%`} oldindan kartaga to'lanadi. Chekni botga yuborasiz, tasdiqlangach buyurtma yo'lga chiqadi.` : esc(INFO.payNote)}</p>`);
+  try { const r = localStorage.getItem('region'); if (r) $('fRegion').value = r; } catch {}
+  renderPhone(); renderPromo();
+  document.querySelectorAll('.qty button').forEach((b) => b.onclick = () => {
+    const it = cart[Number(b.dataset.n)], p = PRODUCTS.find((x) => x.id === it.id);
+    if (b.dataset.op === '+' && p.stock !== null && cart.filter((i) => i.id === p.id).reduce((s, i) => s + i.qty, 0) >= p.stock) return toast(`Faqat ${p.stock} ta qolgan`);
+    it.qty += b.dataset.op === '+' ? 1 : -1;
+    if (it.qty < 1) cart.splice(Number(b.dataset.n), 1);
+    saveCart(); haptic(); openCart();
+  });
+  updateFab();
+}
+
+// telefon faqat Telegram orqali: mijoz o'z raqamini tugma bilan yuboradi, server shuni ishlatadi
+function renderPhone() {
+  const box = $('phoneBox'); if (!box) return;
+  if ($('fPhone')) return;
+  let saved = ''; try { saved = localStorage.getItem('phone') || ''; } catch {}
+  box.innerHTML = `<input id="fPhone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">`;
+  $('fPhone').value = saved || ME.phone || '';
+}
+function phoneOk(v) { const d = v.replace(/\D/g, ''); return d.length === 9 || (d.length >= 11 && d.length <= 13); }
+function askPhone() {
+  if (!tg?.requestContact) return toast('Telegram ilovasini yangilang');
+  tg.requestContact(async (ok) => {
+    if (!ok) return toast('Raqam yuborilmadi');
+    toast('Tekshirilmoqda…');
+    for (let i = 0; i < 10 && !ME.phone; i++) { // bot raqamni olguncha kutamiz
+      await new Promise((r) => setTimeout(r, 1000));
+      try { const m = await api('me'); if (m.phone) ME.phone = m.phone; } catch {}
+    }
+    if (ME.phone) { haptic(); toast('Raqam tasdiqlandi ✓'); } else toast("Raqam kelmadi. Qayta urinib ko'ring");
+    renderPhone();
+  });
+}
+
+let sending = false;
+async function checkout() {
+  if (sending) return;
+  const name = $('fName').value.trim(), region = $('fRegion').value, address = $('fAddr').value.trim();
+  const phone = ($('fPhone')?.value || '').trim();
+  if (!phoneOk(phone)) { $('fPhone')?.focus(); return toast('Telefon raqamni to‘g‘ri yozing'); }
+  try { localStorage.setItem('phone', phone); } catch {}
+  if (address.length < 5) return toast("Manzilni to'liqroq yozing");
+  if (!$('fOk').checked) return toast('Oferta va maxfiylik qoidalariga rozilik kerak');
+  if (!tg?.initData) return toast('Sahifani Telegram ichida oching');
+  try { localStorage.setItem('region', region); } catch {}
+  sending = true; $('fab').textContent = 'Yuborilmoqda…';
+  try {
+    const r = await fetch('api/order', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData: tg.initData, name, phone, region, address, items: cart, promo: PROMO && promoDisc() ? PROMO.code : '' }) });
+    const j = await r.json();
+    if (!j.ok) { if (j.needPhone) $('fPhone')?.focus(); throw new Error(j.error || 'Xato'); }
+    cart = []; saveCart(); PROMO = null;
+    tg?.HapticFeedback?.notificationOccurred('success');
+    fetch('api/products').then((r) => r.json()).then((p) => { PRODUCTS = p; render(); }).catch(() => {}); // qoldiqlar yangilansin
+    const payHtml = (j.pay || []).map((x) => `<div class="paybox"><div class="shopname">#${x.id} · ${esc(x.shop)}</div><div class="amt">${money(x.amount)}</div>
+      <div class="cardno">${esc(x.card)}</div><button class="btn" data-copy="${esc(x.card.replace(/\s/g, ''))}">📋 Kartani nusxalash</button></div>`).join('');
+    openSheet(`<div class="empty" style="padding:30px 10px 10px"><div style="font-size:48px">✅</div><h2>Buyurtma qabul qilindi</h2><p>${esc(j.ids.map((x) => '#' + x).join(', '))}<br>${payHtml ? "Endi oldindan to'lovni qiling:" : 'Holatini «📦 Buyurtmalarim» da kuzating.'}</p></div>${payHtml}
+      ${payHtml ? `<p class="desc" style="font-size:13px;text-align:center">To'lagach, <b>chek rasmini (skrinshot) botga yuboring</b>. Tasdiqlangach buyurtma yo'lga chiqadi.</p><button class="follow" style="width:100%" onclick="tg?.close()">🧾 Chekni botga yuborish</button>` : ''}`);
+    $('sheetInner').querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy).then(() => toast('Nusxalandi ✓'), () => toast(b.dataset.copy)); });
+    view = { type: 'done' }; updateFab();
+  } catch (e) { toast(e.message); }
+  finally { sending = false; updateFab(); }
+}
+
+function updateFab() {
+  const fab = $('fab');
+  let label = '';
+  if (view?.type === 'product') label = "Savatga qo'shish";
+  else if (view?.type === 'cart') label = cart.length ? `Buyurtma berish · ${money(cartPay())}` : '';
+  else if (view?.type === 'done') label = 'Buyurtmalarim';
+  else if (cart.length) label = `🛒 Savat (${cartCount()}) · ${money(cartTotal())}`;
+  fab.textContent = label; fab.classList.toggle('show', !!label);
+}
+$('fab').onclick = () => {
+  if (view?.type === 'product') addToCart();
+  else if (view?.type === 'cart') checkout();
+  else if (view?.type === 'done') openOrders();
+  else openCart();
+};
+
+load().catch(() => { $('empty').hidden = false; $('empty').textContent = "Do'kon hozir ochilmadi. Birozdan keyin qayta urinib ko'ring."; });
+</script>
+</body>
+</html>

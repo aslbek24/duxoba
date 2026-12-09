@@ -1,0 +1,22 @@
+# systemd xizmati (Ubuntu/Debian VPS). O'rnatish:
+#   sudo cp deploy/duxoba.service /etc/systemd/system/
+#   sudo nano /etc/systemd/system/duxoba.service   # User va WorkingDirectory ni o'zingiznikiga moslang
+#   sudo systemctl daemon-reload && sudo systemctl enable --now duxoba
+#   journalctl -u duxoba -f                        # loglar
+[Unit]
+Description=Duxoba Telegram bot va do'kon sayti
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/duxoba
+ExecStart=/usr/bin/env node bot.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+# Environment=DATA_DIR=/home/ubuntu/duxoba-data
+
+[Install]
+WantedBy=multi-user.target
